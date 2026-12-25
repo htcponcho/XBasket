@@ -826,7 +826,7 @@ function stepDead(dt){
 }
 
 function cupScene(me,foes){                              // šampion diže pehar, ostali tapšu iza njega
-  newMatch(me,foes[0],'srednje',false); G.phase='cup'; G.banner=null; G.zoom=calm?.6:0;
+  newMatch(me,foes[0],'srednje',false); G.phase='cup'; G.count=0; G.banner=null; G.zoom=calm?.6:0;
   G.p=[makePlayer(me,0),...foes.map(i=>makePlayer(i,1))];
   G.p.forEach((p,i)=>{ Object.assign(p,i?{x:[1.6,-1.6,3,-3][i-1],z:7.3}:{x:0,z:8.7}); p.face=p.yaw=Math.PI; p.mood=i?'':'happy'; p.celeb={type:i?'clap':'cup',t:.2+i*.37,arm:1}; });
   Object.assign(G.ball,{x:1,h:BALL_R,z:9.1,holder:-1});
