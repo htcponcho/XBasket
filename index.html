@@ -437,12 +437,12 @@ const spot = (side,off) => side===off ? {x:0,z:8.95} : {x:0,z:7.15};
 function resetBody(p){ Object.assign(p,{h:0,vx:0,vz:0,vh:0,charge:-1,hop:false,cross:null,burst:0,stun:0,slow:0,stealCd:0,stealAnim:0,safe:0,follow:0,slam:0,dunk:null,mood:'',celeb:null,landed:0}); }
 function checkBall(side){                                // napad kreće sa vrha, iza linije
   for(const p of G.p){ resetBody(p); Object.assign(p,spot(p.side,side)); p.face=p.yaw=p.side===side?0:Math.PI; }
-  G.off=side; G.ball.holder=side; G.shot=null; G.clock=SHOT_CLOCK; G.mustClear=false; G.phase='ready'; G.t=.6; G.count=G.countN=0;
+  G.off=G.touch=side; G.ball.holder=side; G.shot=null; G.clock=SHOT_CLOCK; G.mustClear=false; G.phase='ready'; G.t=.6; G.count=G.countN=0;
 }
 function giveBall(side){
   const p=G.p[side], fresh=side!==G.off;
   if(fresh){ G.off=side; G.clock=SHOT_CLOCK; G.mustClear=RULE_CLEAR && !beyondArc(p); }  // odbrana je uzela: novo vreme
-  G.ball.holder=side; G.phase='play'; G.shot=null; p.bounce=0; p.safe=.45; p.cross=null; p.charge=-1; p.burst=0;
+  G.touch=G.ball.holder=side; G.phase='play'; G.shot=null; p.bounce=0; p.safe=.45; p.cross=null; p.charge=-1; p.burst=0;
 }
 function loosen(vx,vh,vz,quiet){
   const b=G.ball; b.holder=-1; b.vx=vx; b.vh=vh; b.vz=vz;
@@ -450,13 +450,14 @@ function loosen(vx,vh,vz,quiet){
   for(const a of G.ai) if(a){ a.rolled=false; a.tick=0; }
 }
 function deadBall(next,title,sub,col,T){
-  G.phase='dead'; G.next=next; G.t=G.t0=T||1.8; G.hold=.8; G.ball.holder=-1; G.mustClear=false;
+  G.phase='dead'; G.next=next; G.t=G.t0=T||1.8; G.hold=.8; G.keep=0; G.ball.holder=-1; G.mustClear=false;
   for(const p of G.p){ p.charge=-1; p.cross=null; p.burst=0; if(p.dunk){ p.dunk=null; p.vh=0; } }
   banner(title,sub,col);
 }
-function turnover(what){                                 // lopta ide odbrani
-  const next=other(G.off); sfx.whistle();
+function turnover(what){                                 // lopta ide odbrani, a iz auta onome ko je nije poslednji dodirnuo
+  const next=other(what==='out'?G.touch:G.off), left=G.clock; sfx.whistle();
   deadBall(next,say(what),say('ball',G.p[next].c.name),CREAM);
+  if(next===G.off) G.keep=left;                          // posle blokade u aut napad se nastavlja sa preostalim vremenom
 }
 function win(side){
   if(G.tour&&side===0) tourWon();
@@ -559,7 +560,7 @@ function stepShot(dt){
   }
 }
 function blocked(o,ux,uz){
-  const b=G.ball; G.stat[o.side].blk++; sfx.block(); buzz(60); G.shake=8; G.hype=Math.max(G.hype,.7);
+  const b=G.ball; G.touch=o.side; G.stat[o.side].blk++; sfx.block(); buzz(60); G.shake=8; G.hype=Math.max(G.hype,.7);
   floatText(o.x,o.h+2.4,o.z,say('blocked'),TEAM[o.side],40); burst(b.x,b.h,b.z,CREAM,10);
   if(G.timeUp && !G.ot) return timeOver();
   loosen(-ux*rand(1.2,3)+rand(-1.3,1.3),rand(1.4,2.8),-uz*rand(1.2,3),.22);
@@ -820,7 +821,7 @@ function stepDead(dt){
     b.x=lerp(b.x,x,k); b.h=lerp(b.h,h,k); b.z=lerp(b.z,z,k); b.vx=b.vh=b.vz=0;
   }
   if(G.t<=0){
-    checkBall(G.next);
+    const left=G.keep; checkBall(G.next); if(left) G.clock=left;
     if(G.otStart){ G.otStart=false; G.count=COUNTDOWN; startBanner(say('ot'),say('starts',G.p[G.off].c.name),G.off); }
   }
 }
