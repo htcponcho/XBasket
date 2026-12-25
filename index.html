@@ -278,6 +278,7 @@ const STEP = 1/120;                 // korak simulacije u sekundama
 const WIN_SCORE = 21;               // pobeda pre isteka vremena
 const GAME_TIME = 180;              // trajanje meča u sekundama
 const SHOT_CLOCK = 14;              // trajanje napada
+const COUNTDOWN = 3;                // odbrojavanje pre meča, pre produžetka i posle pauze, u sekundama
 const OT_POINTS = 2;                // produžetak: ko prvi da ovoliko poena
 const RULE_CLEAR = true;            // odbrana posle osvojene lopte mora prvo iza linije
 const HALF_W = 7.5, LEN = 11;       // teren 15 x 11
@@ -425,8 +426,9 @@ function newMatch(a, b, diff, demo){
     net:0, fx:[], texts:[], banner:null, shake:0, hype:0, lastTick:0, endT:0, warnT:0, hold:.8, zoom:0, zp:0,
     hint:{shoot:false, defend:false, clear:false}, stat:[newStat(), newStat()]};
   checkBall(first);
-  if(!demo) banner(say('starts',G.p[first].c.name), '', TEAM[first]);
+  if(!demo){ G.count=COUNTDOWN; startBanner(say('starts',G.p[first].c.name),''); }
 }
+function startBanner(txt,sub,side){ banner(txt,sub,TEAM[side===undefined?G.first:side]); G.banner.T=COUNTDOWN+.2; G.banner.y=178; }   // stoji iznad brojeva dok traje odbrojavanje
 
 /* =====================================================================
    4. PRAVILA IGRE
@@ -435,7 +437,7 @@ const spot = (side,off) => side===off ? {x:0,z:8.95} : {x:0,z:7.15};
 function resetBody(p){ Object.assign(p,{h:0,vx:0,vz:0,vh:0,charge:-1,hop:false,cross:null,burst:0,stun:0,slow:0,stealCd:0,stealAnim:0,safe:0,follow:0,slam:0,dunk:null,mood:'',celeb:null,landed:0}); }
 function checkBall(side){                                // napad kreće sa vrha, iza linije
   for(const p of G.p){ resetBody(p); Object.assign(p,spot(p.side,side)); p.face=p.yaw=p.side===side?0:Math.PI; }
-  G.off=side; G.ball.holder=side; G.shot=null; G.clock=SHOT_CLOCK; G.mustClear=false; G.phase='ready'; G.t=.6;
+  G.off=side; G.ball.holder=side; G.shot=null; G.clock=SHOT_CLOCK; G.mustClear=false; G.phase='ready'; G.t=.6; G.count=G.countN=0;
 }
 function giveBall(side){
   const p=G.p[side], fresh=side!==G.off;
@@ -466,7 +468,7 @@ function win(side){
 function timeOver(){                                     // istekla su 3 minuta
   if(G.score[0]!==G.score[1]) return win(G.score[0]>G.score[1]?0:1);
   G.ot=true; G.timeUp=false; G.otBase=G.score.slice(); sfx.buzzer();
-  deadBall(other(G.first),say('ot'),say('otSub',OT_POINTS),CREAM,2.6);  // počinje ko nije počeo meč
+  deadBall(other(G.first),say('ot'),say('otSub',OT_POINTS),CREAM,2.6); G.otStart=!G.demo;  // počinje ko nije počeo meč
 }
 function scoreBasket(side,pts,what){                    // what: three, basket, dunk ili layup
   const p=G.p[side], b=G.ball, st=G.stat[side];
@@ -742,11 +744,25 @@ function stepLoose(dt){
 
 /* ---- glavni korak igre ---- */
 const isLive = () => G.phase==='play'||G.phase==='shot'||G.phase==='loose';
+function stepCount(dt){                                  // 3, 2, 1: vreme stoji dok igrač namesti prste
+  const n=Math.ceil(G.count); if(n!==G.countN){ G.countN=n; sfx.tick(); }
+  if((G.count-=dt)<=0){ G.count=0; if(G.phase==='ready') G.phase='play'; sfx.go(); }
+  if(G.phase==='ready') return false;                    // pred početak igrači stoje u stavu, a napadač tapka loptu
+  if(G.banner&&(G.banner.t+=dt)>G.banner.T) G.banner=null;
+  for(const i of G.inp){ i.aP=false; i.bP=false; }
+  return true;                                           // posle pauze je sve zamrznuto, i lopta u vazduhu
+}
+function countIn(){                                      // nastavak posle pauze
+  if(G.phase==='over'||G.phase==='done'||G.phase==='cup') return;
+  const h=G.ball.holder>=0?G.ball.holder:G.phase==='dead'?G.next:-1;
+  G.count=COUNTDOWN; G.countN=0; G.banner=null; if(h>=0) startBanner(say('ball',G.p[h].c.name),'',h);
+}
 function update(dt){
+  if(G.count>0 && stepCount(dt)) return;
   G.time+=dt; stepFx(dt); if(G.warnT>0) G.warnT-=dt;
   if(G.phase==='ready'){
     for(const p of G.p) turn(p,dt);
-    holdBall(G.p[G.ball.holder],dt); if((G.t-=dt)<=0) G.phase='play';
+    holdBall(G.p[G.ball.holder],dt); if(!(G.count>0)&&(G.t-=dt)<=0) G.phase='play';
   } else if(G.phase==='dead'||G.phase==='over') stepDead(dt);
   else if(G.phase==='cup') stepCup(dt);
   else {
@@ -803,7 +819,10 @@ function stepDead(dt){
     const p=G.p[G.next], k=clamp(dt/Math.max(G.t,dt),0,1), [x,h,z]=local(p,.38,.84,.2), b=G.ball;
     b.x=lerp(b.x,x,k); b.h=lerp(b.h,h,k); b.z=lerp(b.z,z,k); b.vx=b.vh=b.vz=0;
   }
-  if(G.t<=0) checkBall(G.next);
+  if(G.t<=0){
+    checkBall(G.next);
+    if(G.otStart){ G.otStart=false; G.count=COUNTDOWN; startBanner(say('ot'),say('starts',G.p[G.off].c.name),G.off); }
+  }
 }
 
 function cupScene(me,foes){                              // šampion diže pehar, ostali tapšu iza njega
@@ -961,6 +980,7 @@ const sfx={
   dash(){ hiss(.24,'bandpass',1500,.8,.32,.03); },
   jump(){ tone(230,.13,'sine',.18,430); },
   tick(){ tone(990,.06,'square',.13); },
+  go(){ tone(1480,.32,'square',.13); },
   whistle(){ for(let i=0;i<6;i++) tone(i%2?2350:2200,.06,'square',.07,0,i*.045); },
   fanfare(){ [[523,0],[659,.14],[784,.28],[1047,.44]].forEach(([f,d],i)=>{ tone(f,i===3?.9:.2,'square',.12,0,d); tone(f/2,i===3?.9:.2,'triangle',.25,0,d); }); },
   buzzer(){ tone(185,.85,'sawtooth',.34,178); },
@@ -1367,9 +1387,9 @@ function drawPlayer(p){
 /* =====================================================================
    10. CRTANJE: ceo kadar
    ===================================================================== */
-function outlined(txt,x,y,size,col){
+function outlined(txt,x,y,size,col,edge){
   ctx.font=font(size); ctx.textAlign='center'; ctx.textBaseline='alphabetic'; ctx.lineJoin='round';
-  ctx.strokeStyle=INK; ctx.lineWidth=size*.2; ctx.strokeText(txt,x,y); ctx.fillStyle=col; ctx.fillText(txt,x,y);
+  ctx.strokeStyle=INK; ctx.lineWidth=edge||size*.2; ctx.strokeText(txt,x,y); ctx.fillStyle=col; ctx.fillText(txt,x,y);
 }
 function drawMeter(p){                         // merač šuta pored igrača
   const [sx,sy,s]=P(p.x,p.h,p.z), x=sx-.78*s, H=126, y=sy-1.5*s-H/2, gw=greenHalf(p);
@@ -1432,8 +1452,12 @@ function render(){
   toWorld(ctx); if(G.phase==='cup') drawConfetti(); else drawPanel();
   if(G.banner&&!G.demo){
     const B=G.banner, z=calm?1:1+Math.max(0,.18-B.t)*2.4;
-    const zz=z*lerp(1,.8,G.zoom); ctx.save(); ctx.translate(0,lerp(335,B.sub?640:668,G.zoom)); ctx.scale(zz,zz); ctx.globalAlpha=clamp((B.T-B.t)*4,0,1);
+    const zz=z*lerp(1,.8,G.zoom); ctx.save(); ctx.translate(0,lerp(B.y||335,B.sub?640:668,G.zoom)); ctx.scale(zz,zz); ctx.globalAlpha=clamp((B.T-B.t)*4,0,1);
     outlined(B.txt,0,0,84,B.col); if(B.sub) outlined(B.sub,0,46,34,CREAM); ctx.restore();
+  }
+  if(G.count>0){                               // veliki broj se smanjuje i nestaje u sredini
+    const n=Math.ceil(G.count), f=n-G.count, k=calm?.5:1-.92*f*f; ctx.save(); ctx.translate(0,356); ctx.scale(k,k); ctx.globalAlpha=clamp((1-f)*6,0,1);
+    outlined(String(n),0,99,250,TEAM[1],30); ctx.restore();
   }
   if(!G.demo&&G.phase==='play'){
     let t=''; const mine=G.ball.holder===0;
@@ -1469,7 +1493,7 @@ addEventListener('keydown',e=>{
     if(KEYS[e.code]){ e.preventDefault(); if(!e.repeat) press(KEYS[e.code],e.code); }
     else if(e.code==='Escape'||e.code==='KeyP') show('pause');
     else if(e.code==='KeyM') toggleMute();
-  } else if(screenName==='pause'&&(e.code==='Escape'||e.code==='KeyP')) show('game');
+  } else if(screenName==='pause'&&(e.code==='Escape'||e.code==='KeyP')) resume();
 });
 addEventListener('keyup',e=>{ if(KEYS[e.code]) release(KEYS[e.code],e.code); });
 addEventListener('blur',()=>{ releaseAll(); if(screenName==='game') show('pause'); });
@@ -1505,7 +1529,7 @@ function paintButtons(){                       // natpisi prate situaciju na ter
   const a=mine?'SHOOT':rival?'BLOCK':'JUMP', b=mine?'CROSSOVER':'STEAL';
   if(a!==shownA) $('btnA').firstChild.textContent=shownA=a;
   if(b!==shownB) $('btnB').firstChild.textContent=shownB=b;
-  const live=isLive();
+  const live=isLive()||G.count>0&&G.phase!=='dead';              // i tokom odbrojavanja se jasno vide, da se nameste prsti
   $('btnA').classList.toggle('dim',!live||(mine&&G.mustClear));
   $('btnB').classList.toggle('dim',!live||(mine?p.energy<DASH_COST:h!==1||p.stealCd>0));
 }
@@ -1605,7 +1629,7 @@ function pickTour(){ if(!G.demo) startDemo(); pick.step=0; pick.tour=true; paint
 function playTour(){
   const n=tour.at; if(n>=TOUR.length) return openTour();
   newMatch(tour.me,tour.foes[n],TOUR[n],false); G.tour=true;
-  banner(say('stages')[n],say('starts',G.p[G.first].c.name),TEAM[G.first]); show('game'); goFull();
+  startBanner(say('stages')[n],say('starts',G.p[G.first].c.name)); show('game'); goFull();
 }
 function paintTour(){
   $('tourMe').textContent=say('asPlayer',CHARS[tour.me].name);
@@ -1688,7 +1712,8 @@ const toSelect=()=>{ startDemo(); pick.step=0; pick.tour=false; paintSelect(); s
 // u pregledaču svaki dodir vraća ceo ekran, jer ga zaključavanje telefona ili druga aplikacija ugasi
 if(!INSTALLED) document.addEventListener('click',e=>{ if(!e.target.closest('#instYes')) goFull(); });
 $('btnPause').onclick=()=>show('pause'); $('btnMute').onclick=toggleMute;
-$('resume').onclick=()=>{ show('game'); goFull(); }; $('restart').onclick=again; $('quit').onclick=leave;
+const resume=()=>{ show('game'); goFull(); countIn(); };
+$('resume').onclick=resume; $('restart').onclick=again; $('quit').onclick=leave;
 $('rematch').onclick=again; $('endQuit').onclick=leave;
 
 /* =====================================================================
