@@ -145,6 +145,16 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
 #cup{display:flex;flex-direction:column;justify-content:space-between;text-align:center;background:linear-gradient(rgba(11,8,40,.8),rgba(11,8,40,0) 40%,rgba(11,8,40,0) 72%,rgba(11,8,40,.62))}
 #cup h2{font-size:clamp(40px,14vh,96px);color:var(--yel)}#cup p{font-size:clamp(17px,5vh,28px);font-weight:700;margin-top:4px}
 #cup footer{display:flex;justify-content:space-between;gap:14px}
+#toss{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:none}
+#toss.ask{justify-content:center;gap:clamp(8px,3.4vh,26px);background:rgba(11,8,40,.74)}
+#toss.show{background:linear-gradient(rgba(11,8,40,.86),rgba(11,8,40,0) 40%,rgba(11,8,40,0) 68%,rgba(11,8,40,.7))}
+#toss h2{font-size:clamp(30px,11vh,76px);color:var(--yel)}#toss p{font-size:clamp(15px,4.7vh,26px);font-weight:700;margin-top:4px}
+#tossBack{position:absolute;top:clamp(8px,2.6vh,40px);right:calc(clamp(16px,4vw,56px) + var(--sr));min-height:44px;padding:0 20px;font-size:clamp(17px,5vh,28px)}
+#tossSides{display:flex;gap:clamp(16px,4vw,48px)}
+.side{display:grid;justify-items:center;gap:clamp(4px,1.6vh,12px);padding:clamp(7px,2.4vh,18px) clamp(18px,3.4vw,40px);border-radius:16px;background:#1e2160;box-shadow:inset 0 0 0 3px rgba(251,238,211,.3)}
+.side:active{box-shadow:inset 0 0 0 4px var(--yel);transform:scale(.97)}
+.side canvas{width:clamp(84px,34vh,210px);height:clamp(84px,34vh,210px);display:block}
+.side b{font-family:var(--disp);font-weight:900;font-size:clamp(20px,6.6vh,40px);line-height:1;text-transform:uppercase}
 .box{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,4vh,28px);text-align:center}
 .box h2{font-size:clamp(44px,16vh,110px)}
 .box .score{font-family:var(--disp);font-weight:900;font-size:clamp(28px,9vh,60px);line-height:1;font-variant-numeric:tabular-nums}
@@ -227,6 +237,13 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
   <header><h2 data-t="tour">Turnir</h2><p id="tourMe"></p><button class="big alt" id="tourBack" data-t="back">Nazad</button></header>
   <div id="rungs"></div>
   <footer><button class="big alt" id="tourNew" data-t="tourNew">Novi turnir</button><p data-t="tourTip">Ako izgubiš, ponavljaš samo taj meč.</p><button class="big" id="tourPlay" data-t="start">Počni meč</button></footer>
+</section>
+
+<section id="toss" class="screen" hidden>
+  <button class="big alt" id="tossBack" data-t="back">Nazad</button>
+  <div role="status"><h2 id="tossTitle"></h2><p id="tossSub"></p></div>
+  <div id="tossSides"><button class="side" id="tossTails"><canvas width="420" height="420"></canvas><b data-t="tails">Pismo</b></button><button class="side" id="tossHeads"><canvas width="420" height="420"></canvas><b data-t="heads">Glava</b></button></div>
+  <div class="row" id="tossPick"><button class="big" id="tossNow" data-t="tossNow">Lopta sada</button><button class="big" id="tossOt" data-t="tossOt">Lopta u produžetku</button></div>
 </section>
 
 <section id="cup" class="screen" hidden>
@@ -312,6 +329,8 @@ const TXT = {
     pause:'Pauza', resume:'Nastavi', restart:'Ispočetka', change:'Drugi igrači', rematch:'Revanš', win:'Pobeda!', lose:'Poraz',
     tour:'Turnir', tourNew:'Novi turnir', tourStart:'Počni turnir', tourTip:'Ako izgubiš, ponavljaš samo taj meč.', asPlayer:n=>'Igraš kao '+n, stages:['1. kolo','2. kolo','Polufinale','Finale'],
     beaten:c=>c.she?'Pobeđena':'Pobeđen', upNext:c=>c.she?'Sledeća':'Sledeći', retry:'Ponovi meč', takeCup:'Uzmi pehar', champ:c=>c.she?'Šampionka!':'Šampion!', champSub:n=>n+' osvaja turnir',
+    tossAsk:'Pismo ili glava?', tossTip:'Ako pogodiš, biraš kad dobijaš loptu.', tails:'Pismo', heads:'Glava', tossMine:'Pogodak! Ti biraš.', tossNow:'Lopta sada', tossOt:'Lopta u produžetku',
+    tossHis:n=>'Promašaj! '+n+' bira…', tossHeNow:c=>c.name+(c.she?' je izabrala':' je izabrao')+' loptu sada', tossHeOt:c=>c.name+(c.she?' je izabrala':' je izabrao')+' loptu u produžetku',
     exitAsk:'Da li ste sigurni da želite da izađete?', yes:'Da', no:'Ne', aExit:'Izađi iz igre', exitHow:'Ovaj telefon ne dozvoljava igri da se sama zatvori. Izađi dugmetom Nazad ili prevuci prstom od dna ekrana nagore.',
     aLevel:n=>'Težina '+n+' od 4', aCup:'Osvojen turnir',
     sOne:'Za 1 poen', sTwo:'Trojke', sReb:'Skokovi', sStl:'Ukradene lopte', sBlk:'Blokade',
@@ -340,6 +359,8 @@ const TXT = {
     pause:'Paused', resume:'Resume', restart:'Restart', change:'Change players', rematch:'Rematch', win:'You win!', lose:'You lose',
     tour:'Tournament', tourNew:'New tournament', tourStart:'Start tournament', tourTip:'If you lose, you only replay that game.', asPlayer:n=>'You play as '+n, stages:['Round 1','Round 2','Semifinal','Final'],
     beaten:()=>'Beaten', upNext:()=>'Next up', retry:'Try again', takeCup:'Take the trophy', champ:()=>'Champion!', champSub:n=>n+' wins the tournament',
+    tossAsk:'Heads or tails?', tossTip:'Guess right and you choose when you get the ball.', tails:'Tails', heads:'Heads', tossMine:'You got it! Your choice.', tossNow:'Ball now', tossOt:'Ball in overtime',
+    tossHis:n=>'Missed! '+n+' chooses…', tossHeNow:c=>c.name+' chose the ball now', tossHeOt:c=>c.name+' chose the ball in overtime',
     exitAsk:'Are you sure you want to exit?', yes:'Yes', no:'No', aExit:'Exit the game', exitHow:'This phone does not let the game close itself. Use the Back button or swipe up from the bottom of the screen.',
     aLevel:n=>'Difficulty '+n+' out of 4', aCup:'Tournament won',
     sOne:'1PT', sTwo:'2PT', sReb:'Rebounds', sStl:'Steals', sBlk:'Blocks',
@@ -417,16 +438,19 @@ const newInput = () => ({mx:0, mz:0, a:false, aP:false, bP:false});
 const newAI = d => ({d:DIFFS[d]||d, tick:0, mx:0, mz:0, plan:null, lane:1, hold:SWEET, tx:0, tz:5, saw:false, sawDunk:false, jumpIn:-1, rolled:false, ex:0, ez:0});
 const newStat = () => ({att:0, made:0, att3:0, made3:0, reb:0, stl:0, blk:0});
 function newMatch(a, b, diff, demo){
-  const first = Math.random()<.5 ? 0 : 1;               // bacanje novčića
+  const first = Math.random()<.5 ? 0 : 1;               // u pravom meču odlučuje bacanje novčića, vidi startToss
   G = {demo, diff, time:0, phase:'ready', t:0, t0:1, clock:SHOT_CLOCK, game:GAME_TIME, timeUp:false, ot:false, otBase:[0,0],
     score:[0,0], first, off:first, next:0, mustClear:false, winner:-1,
     p:[makePlayer(a,0), makePlayer(b,1)], inp:[newInput(), newInput()],
     ai:[demo?newAI(diff):null, newAI(diff)],
     ball:{x:0,h:1,z:8,vx:0,vh:0,vz:0,rot:0,holder:-1}, shot:null, quiet:0, looseT:0,
-    net:0, fx:[], texts:[], banner:null, shake:0, hype:0, lastTick:0, endT:0, warnT:0, hold:.8, zoom:0, zp:0,
+    net:0, fx:[], texts:[], banner:null, toss:null, shake:0, hype:0, lastTick:0, endT:0, warnT:0, hold:.8, zoom:0, zp:0,
     hint:{shoot:false, defend:false, clear:false}, stat:[newStat(), newStat()]};
-  checkBall(first);
-  if(!demo){ G.count=COUNTDOWN; startBanner(say('starts',G.p[first].c.name),''); }
+  kickOff(first);
+}
+function kickOff(first){                                 // ko počinje, pa odbrojavanje
+  G.first=first; checkBall(first); if(G.demo) return;
+  const s=say('starts',G.p[first].c.name); G.count=COUNTDOWN; G.tour?startBanner(say('stages')[tour.at],s):startBanner(s,'');
 }
 function startBanner(txt,sub,side){ banner(txt,sub,TEAM[side===undefined?G.first:side]); G.banner.T=COUNTDOWN+.2; G.banner.y=178; }   // stoji iznad brojeva dok traje odbrojavanje
 
@@ -743,6 +767,35 @@ function stepLoose(dt){
   if((floor&&out>0)||out>1.4||G.looseT>9) turnover('out');
 }
 
+/* ---- bacanje novčića pre meča, kao u 3x3: ko pobedi bira loptu sada ili u produžetku ---- */
+const COIN_R=.21, COIN_Z=9.8, COIN_V=7.6, COIN_H=1.1, COIN_B=.34;   // veličina i mesto, brzina bacanja, visina ruke, odskok
+const COIN_HIT=(COIN_V+Math.sqrt(COIN_V*COIN_V+2*GRAV_P*COIN_H))/GRAV_P, COIN_V1=(COIN_HIT*GRAV_P-COIN_V)*COIN_B;   // prvi dodir poda i brzina posle njega
+const COIN_AIR=COIN_HIT+2*COIN_V1*(1+COIN_B)/GRAV_P;     // ukupno vreme do smirivanja
+function setToss(){                                      // face i pick: 0 je pismo, 1 je glava
+  G.phase='toss'; G.count=0; G.banner=null; G.toss={step:'ask',t:0,z:0,h:COIN_H,vh:0,a:0,hits:0,pick:-1,face:-1,win:-1,first:-1};
+  G.p.forEach((p,i)=>{ resetBody(p); p.x=i?1.75:-1.75; p.z=8.7; p.face=p.yaw=angleTo(-p.x,1.1); });
+  Object.assign(G.ball,{x:0,h:BALL_R,z:6.7,vx:0,vh:0,vz:0,holder:-1});
+}
+function throwCoin(side){
+  const T=G.toss; if(T.step!=='ask') return; T.pick=side; T.face=Math.random()<.5?0:1; T.step='fly'; T.t=0; T.vh=COIN_V; sfx.coin(); if(calm) landCoin();
+}
+function landCoin(){ const T=G.toss; Object.assign(T,{step:'show',t:0,z:1,h:0,a:0,win:T.face===T.pick?0:1}); }
+function chooseBall(now){ const T=G.toss; T.now=now; T.first=now?T.win:other(T.win); T.t=0; }
+function stepToss(dt){                                   // vraća true kad treba osvežiti natpise ili početi meč
+  const T=G.toss, was=T.step+T.first; T.t+=dt; for(const p of G.p) turn(p,dt);
+  if(T.step==='fly'){
+    if(T.hits<3){
+      T.vh-=GRAV_P*dt; T.h+=T.vh*dt; T.a=Math.min(1,T.t/COIN_AIR)*14*Math.PI;
+      if(T.h<=0&&T.vh<0){ T.h=0; T.vh*=-COIN_B; T.hits++; sfx.clink(1/T.hits); if(T.hits===1){ dust(0,COIN_Z,0,5); buzz(25); } if(T.hits===3){ T.vh=0; sfx.settle(); } }
+    } else { const w=T.t-COIN_AIR; T.a=.55*Math.exp(-7*w)*Math.sin(30*w); }                         // zvecka dok se ne smiri
+    if(T.t>COIN_HIT) T.z=Math.min(1,(T.t-COIN_HIT)/1.05);  // kamera prilazi od prvog dodira poda
+    if(T.t>COIN_HIT+1.15) landCoin();
+  } else if(T.step==='show'&&T.win===1){
+    if(T.first<0){ if(T.t>1.1) chooseBall(Math.random()<.5); } else if(T.t>1.9) return endToss();
+  }
+  if(was!==T.step+T.first) paintToss();
+}
+
 /* ---- glavni korak igre ---- */
 const isLive = () => G.phase==='play'||G.phase==='shot'||G.phase==='loose';
 function stepCount(dt){                                  // 3, 2, 1: vreme stoji dok igrač namesti prste
@@ -766,6 +819,7 @@ function update(dt){
     holdBall(G.p[G.ball.holder],dt); if(!(G.count>0)&&(G.t-=dt)<=0) G.phase='play';
   } else if(G.phase==='dead'||G.phase==='over') stepDead(dt);
   else if(G.phase==='cup') stepCup(dt);
+  else if(G.phase==='toss') stepToss(dt);
   else {
     stepClocks(dt);
     if(isLive()){
@@ -778,6 +832,7 @@ function update(dt){
     }
   }
   { const C=G.p[G.zp].celeb, on=G.phase==='cup'?.6:C&&C.t>0&&!calm?1:0; G.zoom+=(on-G.zoom)*Math.min(1,dt*(on?5:9)); }   // kamera priđe tokom proslave
+  if(G.toss&&G.phase!=='toss'&&(G.toss.z-=dt*3.2)<=0) G.toss=null;                                // kamera se vraća na teren
   for(const p of G.p) blendPose(p,dt);
   for(const i of G.inp){ i.aP=false; i.bP=false; }
 }
@@ -982,6 +1037,9 @@ const sfx={
   jump(){ tone(230,.13,'sine',.18,430); },
   tick(){ tone(990,.06,'square',.13); },
   go(){ tone(1480,.32,'square',.13); },
+  coin(){ tone(2650,.55,'sine',.2,2560); tone(3980,.4,'sine',.1); },
+  clink(k){ tone(3300,.16,'triangle',.26*k,3120); tone(5100,.12,'sine',.12*k); },
+  settle(){ for(let i=0;i<6;i++) tone(3050+i*60,.05,'triangle',.1-i*.013,0,.03+i*.05); },
   whistle(){ for(let i=0;i<6;i++) tone(i%2?2350:2200,.06,'square',.07,0,i*.045); },
   fanfare(){ [[523,0],[659,.14],[784,.28],[1047,.44]].forEach(([f,d],i)=>{ tone(f,i===3?.9:.2,'square',.12,0,d); tone(f/2,i===3?.9:.2,'triangle',.25,0,d); }); },
   buzzer(){ tone(185,.85,'sawtooth',.34,178); },
@@ -1022,6 +1080,13 @@ const ring=(r,a0,a1,cz)=>{ const a=[]; for(let i=0;i<=48;i++){ const t=lerp(a0,a
 const ARC_LINE=[[-CORNER_X,0],...ring(ARC,-Math.asin(CORNER_X/ARC),Math.asin(CORNER_X/ARC),HZ),[CORNER_X,0]];
 const FAR=P(0,0,-1.3)[1];            // gde se pod spaja sa zidom
 
+function paintCourt(g){
+  const court=[[-HALF_W,0],[HALF_W,0],[HALF_W,LEN],[-HALF_W,LEN]];
+  poly(g,court,'#93432f'); poly(g,ARC_LINE,'#a94f36',CREAM,4.5,true);
+  const key=[[-2.45,0],[2.45,0],[2.45,5.8],[-2.45,5.8]]; poly(g,key,'#c9643f',CREAM,4);
+  poly(g,ring(1.8,-Math.PI/2,Math.PI/2,5.8),null,CREAM,4,true); poly(g,ring(1.35,-Math.PI/2,Math.PI/2,HZ),null,CREAM,3,true);
+  poly(g,court,null,CREAM,5);
+}
 function paintBackground(){
   const g=bg.getContext('2d'), r=seeded(77), L=-V.w/2-20, W=V.w+40, T=-V.oy-10;
   toWorld(g);
@@ -1047,11 +1112,7 @@ function paintBackground(){
   for(const x of [-330,330]){ g.save(); g.translate(x,FAR-10); g.rotate(-.02); g.strokeStyle='#426469'; g.lineWidth=10; g.strokeText('XBASKET',0,0); g.fillStyle='#86a19a'; g.fillText('XBASKET',0,0); g.restore(); }
   // pod
   g.fillStyle='#5b2c25'; g.fillRect(L,FAR,W,V.h+720);
-  const court=[[-HALF_W,0],[HALF_W,0],[HALF_W,LEN],[-HALF_W,LEN]];
-  poly(g,court,'#93432f'); poly(g,ARC_LINE,'#a94f36',CREAM,4.5,true);
-  const key=[[-2.45,0],[2.45,0],[2.45,5.8],[-2.45,5.8]]; poly(g,key,'#c9643f',CREAM,4);
-  poly(g,ring(1.8,-Math.PI/2,Math.PI/2,5.8),null,CREAM,4,true); poly(g,ring(1.35,-Math.PI/2,Math.PI/2,HZ),null,CREAM,3,true);
-  poly(g,court,null,CREAM,5);
+  paintCourt(g);
 }
 
 const fans=(()=>{ const r=seeded(9), a=[]; for(let x=-880;x<880;x+=38+r()*34) a.push({x,k:r()*6,big:.72+r()*.26,skin:['#e2b08a','#b87c58','#8a5a40','#f0c7a4'][r()*4|0],top:['#d9694a','#e8b04a','#2f8f8a','#c9d6c8','#7a4b3a'][r()*5|0]}); return a; })();
@@ -1388,6 +1449,39 @@ function drawPlayer(p){
 /* =====================================================================
    10. CRTANJE: ceo kadar
    ===================================================================== */
+const coinArt=[null,null];
+function coinFace(n){                          // naš novčić u stilu 10 dinara: 0 pismo (broj 10 i manastir), 1 glava (orao sa štitom)
+  if(coinArt[n]) return coinArt[n];
+  const c=coinArt[n]=document.createElement('canvas'), g=c.getContext('2d'), D='#56636b', M='#8c999f', L='#eef2f2'; c.width=c.height=520; g.translate(260,260); g.scale(2.56,2.56); g.lineJoin=g.lineCap='round';
+  const G1=g.createLinearGradient(-60,-80,60,90); G1.addColorStop(0,'#ffffff'); G1.addColorStop(.42,'#d5dcde'); G1.addColorStop(1,'#a3aeb3');
+  oval(g,0,0,97.5,97.5,G1,INK,5); for(let i=0;i<60;i++){ const a=i*Math.PI/30; oval(g,Math.cos(a)*90,Math.sin(a)*90,1.7,1.7,M); } oval(g,0,0,84,84,null,M,2.4);
+  const draw=(d,f,st,w)=>{ const p=new Path2D(d); if(f){ g.fillStyle=f; g.fill(p); } if(st){ g.strokeStyle=st; g.lineWidth=w||2.6; g.stroke(p); } };
+  const arc=(txt,r,step)=>{ g.font=font(17); g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=D; [...txt].forEach((ch,i)=>{ const a=(i-(txt.length-1)/2)*step; g.save(); g.rotate(-a); g.fillText(ch,0,r); g.restore(); }); };
+  if(!n){
+    draw('M-31-20V-37L-34-37 0-51 34-37 31-37V-20Z',M,D); draw('M-9-49V-58A9 9 0 0 1 9-58V-49Z',M,D); draw('M0-67V-78M-4-74H4','',D,2.6);
+    draw('M-5-20V-28A5 5 0 0 1 5-28V-20Z',L,D,2); draw('M-22-22V-29M22-22V-29','',L,3.4); draw('M-40-17H40','',D,3);
+    g.font=font(80); g.textAlign='center'; g.textBaseline='alphabetic'; g.strokeStyle=L; g.lineWidth=7; g.strokeText('10',2,49); g.fillStyle=D; g.fillText('10',0,47); arc('DINARA',68,.2);
+  } else {
+    g.save(); g.translate(0,-5); g.scale(.98,.98);
+    draw('M-14 26L-19 52Q0 62 19 52L14 26Z',M,D); draw('M-7 32L-9 52M0 32V55M7 32L9 52','',D,1.8);
+    for(const m of [1,-1]){ g.save(); g.scale(m,1);
+      draw('M7-20C20-41 40-54 63-50C58-43 67-39 65-29C60-24 66-15 60-7C54-4 57 6 49 12C43 14 43 23 34 26C27 26 24 20 17 15L7 12Z',M,D); draw('M24-20L58-30M23-10L54-9M21 0L44 11','',D,1.8);
+      draw('M11 28L25 39M25 39L33 37M25 39L31 45M25 39L23 47','',D,3);
+      draw('M2-14C3-33 5-46 12-51C19-57 27-54 28-48L38-44L27-41C21-39 18-32 16-16Z',M,D); oval(g,21,-48,1.9,1.9,L); g.restore(); }
+    draw('M-16-16H16V8Q16 25 0 32Q-16 25-16 8Z',L,D,3); draw('M0-14V29M-14 3H14','',D,5);
+    draw('M-6-10Q-11-10-11-6Q-11-2-6-2M6-10Q11-10 11-6Q11-2 6-2M-6 9Q-11 9-11 13Q-11 17-6 17M6 9Q11 9 11 13Q11 17 6 17','',D,2);
+    draw('M-11-58L-14-71L-6-65L0-75L6-65L14-71L11-58Z',L,D,2.6); g.restore(); arc('XBASKET',70,.2);
+  }
+  return c;
+}
+function drawCoin(){                           // okreće se oko vodoravne ose; T.z podiže kameru iznad njega
+  const T=G.toss, e=smooth(T.z), [x,gy,s]=P(0,0,COIN_Z), R=COIN_R*s, tilt=lerp(.32,1.2,e), y=P(0,T.h,COIN_Z)[1]-R*.1, q=Math.sin(T.a+tilt), k=Math.max(.05,Math.abs(q)), up=q>0, th=R*.17*Math.abs(Math.cos(T.a+tilt));
+  const dir=up===Math.cos(T.a+tilt)>0?1:-1, h=clamp(1-T.h*.2,.4,1); ctx.globalAlpha=G.phase==='toss'?1:clamp(T.z*2,0,1);
+  oval(ctx,x+R*.05*e,gy+R*.12,R*1.06*h,R*lerp(.34,.98,e)*h,'rgba(20,10,8,.42)');
+  ctx.beginPath(); ctx.ellipse(x,y-th/2,R,R*k,0,Math.PI,2*Math.PI); ctx.ellipse(x,y+th/2,R,R*k,0,0,Math.PI); ctx.closePath(); ctx.fillStyle='#7d8a90'; ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=R*.05; ctx.lineJoin='round'; ctx.stroke();
+  ctx.save(); ctx.translate(x,y-dir*th/2); ctx.scale(R/256,R*k/256); ctx.drawImage(coinFace(up?T.face:1-T.face),-260,-260); ctx.restore(); ctx.globalAlpha=1;
+}
+const smooth=t=>t*t*(3-2*t);
 function outlined(txt,x,y,size,col,edge){
   ctx.font=font(size); ctx.textAlign='center'; ctx.textBaseline='alphabetic'; ctx.lineJoin='round';
   ctx.strokeStyle=INK; ctx.lineWidth=edge||size*.2; ctx.strokeText(txt,x,y); ctx.fillStyle=col; ctx.fillText(txt,x,y);
@@ -1415,14 +1509,17 @@ function drawPanel(){                          // semafor u uglu
   ctx.fillStyle='#a9c2bd'; ctx.font=font(22); ctx.fillText(say('to',G.ot?OT_POINTS:WIN_SCORE),x+262,y+86);
 }
 function closeUp(){                            // približi igrača koji slavi, bez izlaska van slike
-  const p=G.p[G.zp], [fx,fy]=P(p.x,1.3+p.h*.5,p.z), z=1+G.zoom*1.05, T=-V.oy, B=V.h-V.oy;
-  const x=clamp(lerp(fx,0,G.zoom),V.ox-(V.ox-fx)*z,-V.ox+(V.ox+fx)*z), y=clamp(lerp(fy,330,G.zoom),B-(B-fy)*z,T+(fy-T)*z);
+  const p=G.p[G.zp], [fx,fy]=P(p.x,1.3+p.h*.5,p.z); zoomOn(fx,fy,1+G.zoom*1.05,G.zoom,330);
+}
+function coinView(){ const e=smooth(G.toss.z), [fx,fy]=P(0,0,COIN_Z); zoomOn(fx,fy,Math.pow(8,e),e,V.h*.54-V.oy); }   // kamera se spusti do novčića na podu
+function zoomOn(fx,fy,z,e,to){
+  const T=-V.oy, B=V.h-V.oy, x=clamp(lerp(fx,0,e),V.ox-(V.ox-fx)*z,-V.ox+(V.ox+fx)*z), y=clamp(lerp(fy,to,e),B-(B-fy)*z,T+(fy-T)*z);
   ctx.translate(x,y); ctx.scale(z,z); ctx.translate(-fx,-fy);
 }
 function render(){
-  const k=calm?0:G.shake;
-  if(G.zoom<.01){ ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(bg,0,0); toWorld(ctx,rand(-k,k)*.6,rand(-k,k)*.6); }
-  else { toWorld(ctx); closeUp(); ctx.drawImage(bg,-V.ox,-V.oy,V.w,V.h); }
+  const k=calm?0:G.shake, coin=G.toss&&G.toss.z>0;
+  if(G.zoom<.01&&!coin){ ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(bg,0,0); toWorld(ctx,rand(-k,k)*.6,rand(-k,k)*.6); }
+  else { toWorld(ctx); if(coin) coinView(); else closeUp(); ctx.drawImage(bg,-V.ox,-V.oy,V.w,V.h); if(coin) paintCourt(ctx); }   // uz novčić se linije crtaju ponovo, da budu oštre
   drawFans(G.time); drawHoopBack();
   const b=G.ball;
   if(G.mustClear){                             // linija svetli dok lopta ne izađe iza nje
@@ -1436,9 +1533,10 @@ function render(){
 
   const list=[[HZ,drawHoopFront],...G.p.map(p=>[p.z,()=>drawPlayer(p)])];
   if(b.holder<0) list.push([b.z,()=>{ const q=P(b.x,b.h,b.z); drawBall(ctx,q[0],q[1],b.rot,BALL_R*q[2]); }]);
+  if(G.toss&&G.toss.step!=='ask') list.push([COIN_Z,drawCoin]);
   list.sort((m,n)=>m[0]-n[0]); for(const q of list) q[1]();
 
-  if(G.phase!=='cup') for(const p of G.p){
+  if(G.phase!=='cup'&&G.phase!=='toss') for(const p of G.p){
     const [x,y,s]=P(p.x,0,p.z), low=p.energy<DASH_COST;
     rr(ctx,x-32,y+.2*s,64,9,4); ctx.fillStyle='rgba(22,32,42,.78)'; ctx.fill(); ctx.fillStyle=low?'#ff5a36':TEAM[p.side]; ctx.fillRect(x-30,y+.2*s+2,60*p.energy/100,5);
     if(p.charge>=0&&p.side===0&&!G.demo) drawMeter(p);
@@ -1450,7 +1548,7 @@ function render(){
   }
   for(const f of G.fx){ const q=P(f.x,f.h,f.z); ctx.globalAlpha=1-f.t/f.T; oval(ctx,q[0],q[1],f.r*q[2],f.r*q[2],f.col); } ctx.globalAlpha=1;
   for(const t of G.texts){ const q=P(t.x,t.h+t.t*.5,t.z); ctx.globalAlpha=clamp((1.1-t.t)*3,0,1); outlined(t.txt,clamp(q[0],-V.w/2+130,V.w/2-130),Math.max(q[1],-V.oy+40),t.size,t.col); } ctx.globalAlpha=1;
-  toWorld(ctx); if(G.phase==='cup') drawConfetti(); else drawPanel();
+  toWorld(ctx); if(G.phase==='cup') drawConfetti(); else if(G.phase!=='toss') drawPanel();
   if(G.banner&&!G.demo){
     const B=G.banner, z=calm?1:1+Math.max(0,.18-B.t)*2.4;
     const zz=z*lerp(1,.8,G.zoom); ctx.save(); ctx.translate(0,lerp(B.y||335,B.sub?640:668,G.zoom)); ctx.scale(zz,zz); ctx.globalAlpha=clamp((B.T-B.t)*4,0,1);
@@ -1553,13 +1651,21 @@ const label=(id,key)=>{ $(id).dataset.t=key; $(id).textContent=say(key); };
 function show(name){
   screenName=name;
   if(name==='pause') label('quit',G.tour?'tour':'change');
-  for(const id of ['title','how','select','tour','cup','pause','end']) $(id).hidden=id!==name;
-  $('hud').hidden=name!=='game'; $('btnExit').hidden=!INSTALLED||name==='game';
+  for(const id of ['title','how','select','tour','toss','cup','pause','end']) $(id).hidden=id!==name;
+  $('hud').hidden=name!=='game'; $('btnExit').hidden=!INSTALLED||name==='game'||name==='toss';
   releaseAll();
   if(name==='game' && document.activeElement) document.activeElement.blur();
 }
 function startDemo(){ const a=Math.random()*5|0; newMatch(a,(a+1+(Math.random()*4|0))%5,'tesko',true); }
-function startMatch(){ save(); newMatch(pick.me,pick.foe,pick.diff,false); show('game'); goFull(); }
+function startMatch(){ save(); newMatch(pick.me,pick.foe,pick.diff,false); startToss(); }
+function startToss(){ setToss(); [['tossTails',0],['tossHeads',1]].forEach(([id,n])=>{ const g=$(id).firstChild.getContext('2d'); g.clearRect(0,0,420,420); g.drawImage(coinFace(n),0,0,420,420); }); paintToss(); show('toss'); goFull(); }
+function endToss(){ kickOff(G.toss.first); show('game'); }
+function paintToss(){                          // pitanje, pa šta je palo i ko bira
+  const T=G.toss, ask=T.step==='ask', down=T.step==='show', c=G.p[1].c; $('toss').className='screen '+T.step;
+  $('tossTitle').textContent=ask?say('tossAsk'):down?say(T.face?'heads':'tails')+'!':'';
+  $('tossSub').textContent=ask?say('tossTip'):!down?'':T.win===0?say('tossMine'):T.first<0?say('tossHis',c.name):say(T.now?'tossHeNow':'tossHeOt',c);
+  $('tossBack').hidden=$('tossSides').hidden=!ask; $('tossPick').hidden=!down||T.win===1;
+}
 let fullAsked=-1e4;
 function goFull(){                             // na telefonu: ceo ekran i položen položaj, gde je podržano
   if(!matchMedia('(pointer:coarse)').matches || !document.documentElement.requestFullscreen || document.fullscreenElement || performance.now()-fullAsked<400) return;
@@ -1630,7 +1736,7 @@ function pickTour(){ if(!G.demo) startDemo(); pick.step=0; pick.tour=true; paint
 function playTour(){
   const n=tour.at; if(n>=TOUR.length) return openTour();
   newMatch(tour.me,tour.foes[n],TOUR[n],false); G.tour=true;
-  startBanner(say('stages')[n],say('starts',G.p[G.first].c.name)); show('game'); goFull();
+  startToss();
 }
 function paintTour(){
   $('tourMe').textContent=say('asPlayer',CHARS[tour.me].name);
@@ -1646,6 +1752,15 @@ const leave=()=>G.tour?openTour():toSelect();
 for(const e of document.querySelectorAll('[data-cup]')) e.innerHTML=cupSvg();
 $('goTour').onclick=()=>{ wakeAudio(); openTour(); }; $('tourPlay').onclick=()=>{ wakeAudio(); playTour(); };
 $('tourNew').onclick=$('cupNew').onclick=pickTour; $('tourBack').onclick=()=>show('title'); $('cupNext').onclick=()=>{ startDemo(); show('title'); };
+
+for(const [id,n] of [['tossTails',0],['tossHeads',1]]) $(id).onclick=()=>{ wakeAudio(); throwCoin(n); paintToss(); };
+for(const [id,now] of [['tossNow',true],['tossOt',false]]) $(id).onclick=()=>{ if(G.phase==='toss'&&G.toss.win===0){ chooseBall(now); endToss(); } };
+$('tossBack').onclick=()=>{ if(G.tour) return openTour(); startDemo(); pick.step=1; pick.tour=false; paintSelect(); show('select'); };
+$('toss').addEventListener('click',()=>{       // dodir ubrzava: odmah pokaže šta je palo, pa odmah počne meč
+  const T=G.toss; if(G.phase!=='toss'||T.t<.3) return;
+  if(T.step==='fly') landCoin(); else if(T.step==='show'&&T.win===1){ if(T.first<0) chooseBall(Math.random()<.5); else return endToss(); } else return;
+  paintToss();
+});
 
 $('goSelect').onclick=()=>{ wakeAudio(); pick.step=0; pick.tour=false; paintSelect(); show('select'); };
 $('goHow').onclick=()=>show('how'); $('howBack').onclick=()=>show('title');
@@ -1735,7 +1850,7 @@ function frame(now){
   if(screenName==='game' && !document.hidden) watchSpeed(raw);
   if(screenName==='title'||screenName==='how') return;   // uvod je slika, ne troši bateriju na crtanje terena
   if(screenName==='game' && portrait.matches) show('pause');
-  if(screenName!=='pause' && G.phase!=='done'){
+  if(screenName!=='pause' && G.phase!=='done' && !(screenName==='toss'&&portrait.matches)){
     acc+=dt;
     while(acc>=STEP){ acc-=STEP; if(!G.demo) readHuman(); update(STEP); if(G.phase==='done') break; }
   }
@@ -1745,7 +1860,7 @@ function frame(now){
   if(screenName==='tour') drawRungs(now/1000);
 }
 addEventListener('resize',resize);
-if(document.fonts && document.fonts.load) document.fonts.load('900 20px XB').then(resize,()=>{});
+if(document.fonts && document.fonts.load) document.fonts.load('900 20px XB').then(()=>{ coinArt.fill(null); resize(); },()=>{});
 paintMute(); startDemo(); paintLang(); resize(); show('title'); requestAnimationFrame(frame);
 </script>
 </body>
