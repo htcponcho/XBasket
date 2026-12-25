@@ -1482,18 +1482,19 @@ for(const [id,k] of [['btnA','A'],['btnB','B']]){
   el.addEventListener('pointerdown',e=>{ e.preventDefault(); try{el.setPointerCapture(e.pointerId);}catch(_){} wakeAudio(); press(k,e.pointerId); });
   for(const ev of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(ev,e=>release(k,e.pointerId));
 }
-// palica: pojavi se tamo gde spustiš palac na levoj polovini ekrana
+// palica: kružnica stoji na mestu, pomera se samo ručica. Dodir na kružnici vodi ručicu pod prst,
+// a dodir pored nje kreće od nule, pa igrač ne potrči sam
 const zone=$('zone'), base=$('stick'), knob=$('knob');
 function stickMove(e){
   const R=base.offsetWidth*.42; let x=(e.clientX-stick.cx)/R, y=(e.clientY-stick.cy)/R; const m=Math.hypot(x,y);
   if(m>1){ x/=m; y/=m; } knob.style.transform='translate('+x*R*.8+'px,'+y*R*.8+'px)';
   if(m<.2) x=y=0; stick.x=x; stick.y=y;
 }
-function stickEnd(){ stick.id=null; stick.x=stick.y=0; knob.style.transform=''; base.style.left=base.style.top=base.style.bottom=''; base.classList.remove('on'); }
+function stickEnd(){ stick.id=null; stick.x=stick.y=0; knob.style.transform=''; base.classList.remove('on'); }
 zone.addEventListener('pointerdown',e=>{
   if(stick.id!==null) return; e.preventDefault(); stick.id=e.pointerId; try{zone.setPointerCapture(e.pointerId);}catch(_){}
-  const r=base.offsetWidth/2, x=clamp(e.clientX,r+4,innerWidth/2), y=clamp(e.clientY,r+4,innerHeight-r-4);
-  base.style.left=x-r+'px'; base.style.top=y-r-zone.getBoundingClientRect().top+'px'; base.style.bottom='auto'; base.classList.add('on'); stick.cx=x; stick.cy=y; stickMove(e);
+  const b=base.getBoundingClientRect(), x=b.left+b.width/2, y=b.top+b.height/2, on=Math.hypot(e.clientX-x,e.clientY-y)<b.width*.65;
+  base.classList.add('on'); stick.cx=on?x:e.clientX; stick.cy=on?y:e.clientY; stickMove(e);
 });
 zone.addEventListener('pointermove',e=>{ if(e.pointerId===stick.id) stickMove(e); });
 for(const ev of ['pointerup','pointercancel','lostpointercapture']) zone.addEventListener(ev,e=>{ if(e.pointerId===stick.id) stickEnd(); });
