@@ -8,6 +8,9 @@
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
+  "related_applications": [
+    { "platform": "webapp", "url": "https://htcponcho.github.io/XBasket/manifest.webmanifest", "id": "https://htcponcho.github.io/" }
+  ],
   "background_color": "#0b0726",
   "theme_color": "#0b0726",
   "icons": [

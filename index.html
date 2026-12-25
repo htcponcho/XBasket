@@ -94,11 +94,15 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
 #how{display:flex;flex-direction:column;gap:clamp(8px,3vh,26px);justify-content:center;background:#141046}
 #how header{display:flex;align-items:center;justify-content:space-between}#how h2{font-size:clamp(24px,7.4vh,46px)}
 #how .big{min-height:44px;padding:0 20px;font-size:clamp(18px,5vh,28px)}
-#install{position:fixed;inset:0;z-index:10;background:rgba(5,3,20,.78);display:grid;place-items:center;padding:14px;overflow:auto}
-#install>div{position:relative;background:#1e2160;border-radius:16px;padding:clamp(14px,4vh,28px) clamp(18px,4vw,34px);max-width:460px;text-align:center;box-shadow:inset 0 0 0 2px rgba(251,238,211,.25)}
+#btnExit{position:fixed;left:calc(12px + var(--sl));top:12px;z-index:5;width:48px;height:48px;border-radius:12px;background:rgba(11,8,40,.8);box-shadow:inset 0 0 0 2px rgba(251,238,211,.4);display:grid;place-items:center}
+#btnExit svg{width:30px;height:30px;fill:none;stroke:#ff3b30;stroke-width:5;stroke-linecap:round}
+@media (max-height:360px){#btnExit{top:8px;width:42px;height:42px}}
+@media (max-height:600px){.app #how h2,.app #select h2,.app #tour h2{margin-left:calc(72px - clamp(16px,4vw,56px))}}
+#install,#exit{position:fixed;inset:0;z-index:10;background:rgba(5,3,20,.78);display:grid;place-items:center;padding:14px;overflow:auto}
+#install>div,#exit>div{position:relative;background:#1e2160;border-radius:16px;padding:clamp(14px,4vh,28px) clamp(18px,4vw,34px);max-width:460px;text-align:center;box-shadow:inset 0 0 0 2px rgba(251,238,211,.25)}
 #install img{border-radius:22%;width:clamp(64px,20vh,96px);height:auto}
-#install h2{font-size:clamp(22px,6.4vh,32px);margin:10px 0 8px}#install p{margin-bottom:16px;line-height:1.45;color:#dfe2fa}#install p b{color:#fff}
-#install .big{min-height:46px;font-size:20px;padding:0 22px}
+#install h2,#exit h2{font-size:clamp(22px,6.4vh,32px);margin:10px 0 8px}#exit h2{line-height:1.1;margin:4px 0 18px}#install p,#exit p{margin-bottom:16px;line-height:1.45;color:#dfe2fa}#install p b{color:#fff}
+#install .big,#exit .big{min-height:46px;min-width:110px;font-size:20px;padding:0 22px}
 .how{display:grid;gap:clamp(3px,1.4vh,13px);font-size:clamp(12px,3.55vh,17px);line-height:1.3}
 .how div{display:grid;grid-template-columns:7.6em 1fr;gap:12px;align-items:baseline}
 .how b{font-family:var(--disp);font-weight:900;color:var(--yel);font-size:1.15em;letter-spacing:.02em}
@@ -192,7 +196,7 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
   <button class="big" id="goSelect" data-t="play">Igraj</button>
   <div id="corner">
     <div class="seg lang" role="group" aria-label="Jezik / Language"><button data-lang="sr" lang="sr-Latn" aria-label="Srpski">SR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
-    <button id="btnInstall" data-ta="aInstall" aria-label="Dodaj igru na početni ekran"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11.3l3 3 3-3M10.5 18.3h3"/></svg></button>
+    <button id="btnInstall" hidden data-ta="aInstall" aria-label="Dodaj igru na početni ekran"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11.3l3 3 3-3M10.5 18.3h3"/></svg></button>
   </div>
 </section>
 
@@ -251,6 +255,13 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
   <div class="row"><button class="big" id="instYes">Dodaj</button><button class="big alt" id="instNo" data-t="iNo">Ne sada</button></div>
 </div></div>
 
+<button id="btnExit" data-ta="aExit" aria-label="Izađi iz igre" hidden><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+<div id="exit" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" hidden><div>
+  <h2 id="exitTitle" data-t="exitAsk">Da li ste sigurni da želite da izađete?</h2>
+  <p id="exitText" data-t="exitHow" hidden></p>
+  <div class="row"><button class="big" id="exitYes" data-t="yes">Da</button><button class="big alt" id="exitNo" data-t="no">Ne</button></div>
+</div></div>
+
 <div id="rotate"><div>
   <svg viewBox="0 0 48 48"><rect x="15" y="5" width="18" height="32" rx="3"/><path d="M8 34c3 6 9 9 16 9s12-2 16-7M40 43v-7h-7"/></svg>
   <h2 data-t="turn">Okreni telefon</h2><p data-t="turnSub">Igra se u položenom položaju.</p>
@@ -300,6 +311,7 @@ const TXT = {
     pause:'Pauza', resume:'Nastavi', restart:'Ispočetka', change:'Drugi igrači', rematch:'Revanš', win:'Pobeda!', lose:'Poraz',
     tour:'Turnir', tourNew:'Novi turnir', tourStart:'Počni turnir', tourTip:'Ako izgubiš, ponavljaš samo taj meč.', asPlayer:n=>'Igraš kao '+n, stages:['1. kolo','2. kolo','Polufinale','Finale'],
     beaten:c=>c.she?'Pobeđena':'Pobeđen', upNext:c=>c.she?'Sledeća':'Sledeći', retry:'Ponovi meč', takeCup:'Uzmi pehar', champ:c=>c.she?'Šampionka!':'Šampion!', champSub:n=>n+' osvaja turnir',
+    exitAsk:'Da li ste sigurni da želite da izađete?', yes:'Da', no:'Ne', aExit:'Izađi iz igre', exitHow:'Ovaj telefon ne dozvoljava igri da se sama zatvori. Izađi dugmetom Nazad ili prevuci prstom od dna ekrana nagore.',
     aLevel:n=>'Težina '+n+' od 4', aCup:'Osvojen turnir',
     sOne:'Za 1 poen', sTwo:'Trojke', sReb:'Skokovi', sStl:'Ukradene lopte', sBlk:'Blokade',
     iTitle:'Dodaj XBasket na početni ekran?', iAdd:'Dodaj', iNo:'Ne sada', iOk:'Razumem', iText:'Imaćeš XBasket ikonicu na telefonu, a igra će se otvarati preko celog ekrana.',
@@ -327,6 +339,7 @@ const TXT = {
     pause:'Paused', resume:'Resume', restart:'Restart', change:'Change players', rematch:'Rematch', win:'You win!', lose:'You lose',
     tour:'Tournament', tourNew:'New tournament', tourStart:'Start tournament', tourTip:'If you lose, you only replay that game.', asPlayer:n=>'You play as '+n, stages:['Round 1','Round 2','Semifinal','Final'],
     beaten:()=>'Beaten', upNext:()=>'Next up', retry:'Try again', takeCup:'Take the trophy', champ:()=>'Champion!', champSub:n=>n+' wins the tournament',
+    exitAsk:'Are you sure you want to exit?', yes:'Yes', no:'No', aExit:'Exit the game', exitHow:'This phone does not let the game close itself. Use the Back button or swipe up from the bottom of the screen.',
     aLevel:n=>'Difficulty '+n+' out of 4', aCup:'Tournament won',
     sOne:'1PT', sTwo:'2PT', sReb:'Rebounds', sStl:'Steals', sBlk:'Blocks',
     iTitle:'Add XBasket to your home screen?', iAdd:'Add', iNo:'Not now', iOk:'Got it', iText:'You get an XBasket icon on your phone, and the game opens in full screen.',
@@ -1451,6 +1464,7 @@ function readHuman(){
 }
 const KEYS={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'U',KeyW:'U',ArrowDown:'D',KeyS:'D',Space:'A',KeyK:'A',KeyX:'B',KeyL:'B'};
 addEventListener('keydown',e=>{
+  if(!$('exit').hidden){ if(e.code==='Escape') endExit(); return; }
   if(screenName==='game'){
     if(KEYS[e.code]){ e.preventDefault(); if(!e.repeat) press(KEYS[e.code],e.code); }
     else if(e.code==='Escape'||e.code==='KeyP') show('pause');
@@ -1514,16 +1528,17 @@ function show(name){
   screenName=name;
   if(name==='pause') label('quit',G.tour?'tour':'change');
   for(const id of ['title','how','select','tour','cup','pause','end']) $(id).hidden=id!==name;
-  $('hud').hidden=name!=='game';
+  $('hud').hidden=name!=='game'; $('btnExit').hidden=!INSTALLED||name==='game';
   releaseAll();
   if(name==='game' && document.activeElement) document.activeElement.blur();
 }
 function startDemo(){ const a=Math.random()*5|0; newMatch(a,(a+1+(Math.random()*4|0))%5,'tesko',true); }
 function startMatch(){ save(); newMatch(pick.me,pick.foe,pick.diff,false); show('game'); goFull(); }
-let wantFull=true;                             // pregledač dozvoljava ceo ekran tek na dodir: tražimo ga dok jednom ne uspe
+let fullAsked=-1e4;
 function goFull(){                             // na telefonu: ceo ekran i položen položaj, gde je podržano
-  if(!matchMedia('(pointer:coarse)').matches || !document.documentElement.requestFullscreen || document.fullscreenElement) return;
-  document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{ wantFull=false; return screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape'); }).catch(()=>{});
+  if(!matchMedia('(pointer:coarse)').matches || !document.documentElement.requestFullscreen || document.fullscreenElement || performance.now()-fullAsked<400) return;
+  fullAsked=performance.now();
+  document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});
 }
 function finishMatch(){
   if(G.demo) return startDemo();
@@ -1620,19 +1635,43 @@ function paintInstall(){
   $('instText').innerHTML=say(!instStep?'iText':IOS?'iIos':TOUCH?'iAndroid':'iPc');
 }
 function closeInstall(){ $('install').hidden=true; instAsked(true); }
-addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; });
-addEventListener('appinstalled',()=>{ installEvt=null; closeInstall(); $('btnInstall').hidden=true; });
+// dugme i prozor postoje samo dok igra nije instalirana; to se i pamti, jer ikonica i Chrome dele sačuvane podatke
+function setInstalled(is){
+  $('btnInstall').hidden=is; if(is) $('install').hidden=true;
+  try{ if(is) localStorage.setItem('xbasket-installed','1'); else localStorage.removeItem('xbasket-installed'); }catch(e){}
+}
+async function isInstalled(){
+  if(INSTALLED) return true;
+  try{
+    if(navigator.getInstalledRelatedApps){               // Chrome i Edge: piše u manifestu, pod related_applications
+      const ask=navigator.getInstalledRelatedApps(); ask.then(a=>{ if(a.length) setInstalled(true); },()=>{});
+      if((await Promise.race([ask,new Promise(r=>setTimeout(r,1500,[]))])).length) return true;
+    }
+  }catch(e){}
+  try{ return !installEvt && localStorage.getItem('xbasket-installed')==='1'; }catch(e){ return false; }
+}
+addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; if(!INSTALLED) setInstalled(false); });   // stiže samo kad igra nije instalirana
+addEventListener('appinstalled',()=>{ installEvt=null; closeInstall(); setInstalled(true); });
 $('btnInstall').onclick=askInstall; $('instNo').onclick=closeInstall;
 $('instYes').onclick=()=>{
   if(instStep) return closeInstall();
   if(installEvt){ const e=installEvt; installEvt=null; closeInstall(); e.prompt(); return; }   // Android: pravi sistemski prozor
   instStep=1; paintInstall();                            // iPhone nema takav prozor, pa pokazujemo korake
 };
-if(INSTALLED) $('btnInstall').hidden=true; else if(TOUCH&&!instAsked()) askInstall();
+isInstalled().then(is=>{ setInstalled(is); if(!is&&TOUCH&&!instAsked()&&screenName==='title') askInstall(); });
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 $('selNext').onclick=()=>{ wakeAudio(); if(pick.tour){ newTour(pick.me); openTour(); } else if(pick.step===0){ pick.step=1; paintSelect(); } else startMatch(); };
 $('selBack').onclick=()=>{ if(pick.tour&&tour) openTour(); else if(pick.step===1){ pick.step=0; paintSelect(); } else show('title'); };
+/* ---- izlaz iz instalirane igre: X se vidi u menijima, nikad tokom meča ---- */
+const endExit=()=>{ $('exit').hidden=true; };
+$('btnExit').onclick=()=>{ $('exitText').hidden=true; $('exitYes').hidden=false; label('exitNo','no'); $('exit').hidden=false; };
+$('exitNo').onclick=endExit;
+$('exitYes').onclick=()=>{
+  window.close();
+  setTimeout(()=>{ $('exitText').hidden=false; $('exitYes').hidden=true; label('exitNo','iOk'); },700);   // ako smo i dalje tu, telefon nije dozvolio
+};
+if(INSTALLED) document.body.classList.add('app');
 /* ---- izbor jezika ---- */
 function paintLang(){
   document.documentElement.lang=say('code');
@@ -1645,7 +1684,8 @@ function paintLang(){
 }
 for(const b of document.querySelectorAll('.lang button')) b.onclick=()=>{ lang=b.dataset.lang; save(); G.banner=null; G.texts.length=0; paintLang(); };
 const toSelect=()=>{ startDemo(); pick.step=0; pick.tour=false; paintSelect(); show('select'); };
-document.addEventListener('click',e=>{ if(wantFull&&!e.target.closest('#instYes')) goFull(); });
+// u pregledaču svaki dodir vraća ceo ekran, jer ga zaključavanje telefona ili druga aplikacija ugasi
+if(!INSTALLED) document.addEventListener('click',e=>{ if(!e.target.closest('#instYes')) goFull(); });
 $('btnPause').onclick=()=>show('pause'); $('btnMute').onclick=toggleMute;
 $('resume').onclick=()=>{ show('game'); goFull(); }; $('restart').onclick=again; $('quit').onclick=leave;
 $('rematch').onclick=again; $('endQuit').onclick=leave;
