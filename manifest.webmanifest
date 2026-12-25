@@ -1,0 +1,18 @@
+{
+  "name": "XBasket",
+  "short_name": "XBasket",
+  "description": "Basket 1 na 1 na jedan koš, do 21. 1-on-1 half-court basketball to 21.",
+  "lang": "sr-Latn",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0726",
+  "theme_color": "#0b0726",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

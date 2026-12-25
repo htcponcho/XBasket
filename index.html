@@ -1,0 +1,1532 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0726">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>XBasket</title>
+<meta name="description" content="Basket jedan na jedan na jedan koš, do 21 ili 3 minuta.">
+<meta name="apple-mobile-web-app-title" content="XBasket">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+/* Naslovni font: uzima ono što uređaj već ima, ništa se ne preuzima */
+@font-face{
+  font-family:XB; font-weight:100 900;
+  src:local("Impact"),local("AvenirNextCondensed-Heavy"),local("DINCondensed-Bold"),local("Roboto Condensed Bold"),local("Arial Narrow Bold");
+}
+:root{
+  --ink:#16202a; --cream:#fbeed3; --yel:#ffcf33; --blu:#4cc3ff; --verm:#ff5a36; --deep:#0f2930;
+  --disp:XB,sans-serif-condensed,"Arial Narrow",sans-serif;
+  --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px); --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b0726;color:var(--cream);
+  font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+[hidden]{display:none!important}
+
+/* ---------- dugmad u igri ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;touch-action:none}
+#hud>*{pointer-events:auto;touch-action:none}
+#hud{padding-left:var(--sl)}
+#zone{position:absolute;left:0;top:22%;bottom:0;width:46%}
+#stick{position:absolute;left:calc(16px + var(--sl));bottom:calc(14px + var(--sb));width:clamp(108px,34vh,170px);height:clamp(108px,34vh,170px);border-radius:50%;
+  background:rgba(15,41,48,.45);border:3px solid rgba(251,238,211,.5);display:grid;place-items:center;opacity:.85;pointer-events:none}
+#stick .key{position:absolute;bottom:12%}
+#knob{width:42%;height:42%;border-radius:50%;background:rgba(251,238,211,.85);border:3px solid var(--ink)}
+#stick.on{opacity:1}#stick.on #knob{background:var(--yel)}
+.act{background:rgba(15,41,48,.62);border:3px solid rgba(251,238,211,.55);color:var(--cream);display:flex;align-items:center;justify-content:center;flex-direction:column}
+.act{position:absolute;border-radius:50%;font-family:var(--disp);font-weight:900;letter-spacing:.03em;line-height:1.05}
+.act small,.key{font:600 11px/1 system-ui,sans-serif;letter-spacing:0;opacity:.8;margin-top:4px}
+#btnA{width:clamp(92px,27vh,136px);height:clamp(92px,27vh,136px);right:calc(14px + var(--sr));bottom:calc(12px + var(--sb));
+  font-size:clamp(20px,6vh,30px);background:rgba(255,90,54,.86);border-color:var(--cream)}
+#btnB{width:clamp(78px,22vh,112px);height:clamp(78px,22vh,112px);right:calc(26px + var(--sr) + clamp(92px,27vh,136px));bottom:calc(12px + var(--sb));
+  font-size:clamp(13px,3.9vh,20px)}
+.act.on{transform:scale(.93);background:var(--cream)!important;color:var(--ink)}
+.act.dim{opacity:.38}
+#top{position:absolute;right:calc(12px + var(--sr));top:12px;display:flex;gap:8px}
+#top button{width:44px;height:44px;border-radius:10px;background:rgba(15,41,48,.7);display:grid;place-items:center}
+#top svg,.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media (pointer:coarse){.key{display:none}}
+
+/* ---------- ekrani ---------- */
+.screen{position:fixed;inset:0;background:rgba(11,8,40,.86);overflow:auto;
+  padding:clamp(12px,4vh,40px) calc(clamp(16px,4vw,56px) + var(--sr)) clamp(12px,4vh,40px) calc(clamp(16px,4vw,56px) + var(--sl))}
+h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transform:uppercase}
+.big{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;font-size:clamp(20px,5.6vh,28px);
+  background:#ff9326;color:var(--ink);border-radius:8px;box-shadow:0 5px 0 #a84c00;letter-spacing:.02em}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 #a84c00}
+.big.alt{background:transparent;color:var(--cream);box-shadow:inset 0 0 0 3px rgba(251,238,211,.6)}
+.big.alt:active{box-shadow:inset 0 0 0 3px var(--cream)}
+
+#title{padding:0;background:linear-gradient(#0a0620,#0a0526 60%,#050a2c);overflow:hidden}
+#title img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent) center/min(100vw,177.8vh) 100% no-repeat;mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent) center/min(100vw,177.8vh) 100% no-repeat}
+#title .big{position:absolute;bottom:calc(clamp(16px,6vh,48px) + var(--sb))}
+#goSelect{right:calc(clamp(18px,5vw,80px) + var(--sr));min-width:clamp(150px,22vw,260px);min-height:clamp(56px,17vh,92px)!important;font-size:clamp(28px,9vh,52px)!important}
+#goHow{left:calc(clamp(18px,5vw,80px) + var(--sl));background:rgba(11,8,40,.7)!important}
+#corner{position:absolute;top:12px;right:calc(12px + var(--sr));display:flex;gap:10px}
+#btnInstall{width:48px;height:48px;border-radius:12px;background:rgba(11,8,40,.7);box-shadow:inset 0 0 0 2px rgba(251,238,211,.5);display:grid;place-items:center}
+#btnInstall svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#how{display:flex;flex-direction:column;gap:clamp(8px,3vh,26px);justify-content:center;background:#141046}
+#how header{display:flex;align-items:center;justify-content:space-between}#how h2{font-size:clamp(24px,7.4vh,46px)}
+#how .big{min-height:44px;padding:0 20px;font-size:clamp(18px,5vh,28px)}
+#install{position:fixed;inset:0;z-index:10;background:rgba(5,3,20,.78);display:grid;place-items:center;padding:14px;overflow:auto}
+#install>div{position:relative;background:#1e2160;border-radius:16px;padding:clamp(14px,4vh,28px) clamp(18px,4vw,34px);max-width:460px;text-align:center;box-shadow:inset 0 0 0 2px rgba(251,238,211,.25)}
+#install img{border-radius:22%;width:clamp(64px,20vh,96px);height:auto}
+#install h2{font-size:clamp(22px,6.4vh,32px);margin:10px 0 8px}#install p{margin-bottom:16px;line-height:1.45;color:#dfe2fa}#install p b{color:#fff}
+#install .big{min-height:46px;font-size:20px;padding:0 22px}
+.how{display:grid;gap:clamp(3px,1.4vh,13px);font-size:clamp(12px,3.55vh,17px);line-height:1.3}
+.how div{display:grid;grid-template-columns:7.6em 1fr;gap:12px;align-items:baseline}
+.how b{font-family:var(--disp);font-weight:900;color:var(--yel);font-size:1.15em;letter-spacing:.02em}
+.how p{color:var(--cream)}
+
+#select{display:flex;flex-direction:column;gap:clamp(7px,2.2vh,20px);justify-content:center;padding-top:clamp(8px,2.6vh,40px);padding-bottom:clamp(11px,3vh,40px)}
+#select .big{min-height:44px;padding:0 20px;font-size:clamp(18px,5vh,28px)}
+#select header,#select footer{display:flex;align-items:center;gap:14px;justify-content:space-between}
+#select h2{font-size:clamp(24px,7.4vh,46px)}
+#cards{flex:1 1 0;min-height:0;max-height:600px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.1vw,16px)}
+.card{background:#1e2160;border-radius:10px;padding:0 clamp(6px,.9vw,14px) clamp(7px,1.8vh,14px);text-align:left;position:relative;display:flex;flex-direction:column;min-height:0;
+  box-shadow:inset 0 0 0 2px rgba(251,238,211,.14);overflow:hidden}
+.card canvas{display:block;width:100%;flex:1 1 0;height:0;min-height:0}
+.card h3{font-family:var(--disp);font-weight:900;font-size:clamp(15px,4.6vh,25px);line-height:1;text-transform:uppercase;white-space:nowrap}
+.card p{font-size:clamp(11px,2.9vh,14px);line-height:1.25;margin:3px 0 6px;color:#d3d7f5;min-height:2.5em}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:clamp(1px,.5vh,4px) 8px;font-size:clamp(11px,2.7vh,13px);line-height:1.15;align-items:center}
+.card dd{display:flex;gap:2px;justify-content:flex-end}
+.card i{width:clamp(6px,.9vw,14px);height:7px;border-radius:2px;background:rgba(251,238,211,.18)}
+.card i.f{background:var(--cream)}
+@media (max-height:360px){.card p{display:none}.card h3{margin-bottom:4px}}
+.card.sel{box-shadow:inset 0 0 0 4px var(--pick)}
+.card.sel i.f{background:var(--pick)}
+.card:disabled{opacity:.35;cursor:not-allowed}
+.seg{display:flex;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(251,238,211,.4)}
+.seg button{min-height:44px;padding:0 clamp(12px,2vw,22px);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
+.lang button{min-height:48px;min-width:48px;padding:0 12px}#corner .lang{background:rgba(11,8,40,.7);border-radius:12px}
+#pause .lang{width:max-content;margin:clamp(12px,4vh,22px) auto 0}#install .lang{position:absolute;top:10px;right:10px}#install .lang button{min-height:44px;min-width:44px;padding:0 8px}
+
+.box{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,4vh,28px);text-align:center}
+.box h2{font-size:clamp(44px,16vh,110px)}
+.box .score{font-family:var(--disp);font-weight:900;font-size:clamp(28px,9vh,60px);line-height:1;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.box table{border-collapse:collapse;font-size:clamp(13px,3.6vh,17px);font-variant-numeric:tabular-nums}
+.box td{padding:2px 16px}.box td:nth-child(2){color:#d3d7f5}.box td:first-child,.box td:last-child{font-weight:700;min-width:4.5em}
+#rotate{display:none;position:fixed;inset:0;background:#141046;place-items:center;text-align:center;padding:30px;z-index:9}
+#rotate svg{width:96px;height:96px;stroke:var(--yel);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;margin-bottom:14px}
+@media (orientation:portrait) and (pointer:coarse){#rotate{display:grid}}
+</style>
+</head>
+<body>
+<canvas id="c" data-ta="aCourt" aria-label="Teren za basket"></canvas>
+
+<div id="hud" hidden>
+  <div id="zone" data-ta="aMove" aria-label="Kretanje"><div id="stick"><span class="key">W A S D</span><div id="knob"></div></div></div>
+  <button id="btnB" class="act" tabindex="-1"><span>CROSSOVER</span><small class="key" data-t="keyB">X ili L</small></button>
+  <button id="btnA" class="act" tabindex="-1"><span>SHOOT</span><small class="key" data-t="keyA">Space ili K</small></button>
+  <div id="top">
+    <button id="btnMute" data-ta="aSound" aria-label="Zvuk" tabindex="-1"></button>
+    <button id="btnPause" data-ta="aPause" aria-label="Pauza" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+</div>
+
+<section id="title" class="screen">
+  <img src="img/cover.jpg" alt="XBasket" draggable="false">
+  <button class="big alt" id="goHow" data-t="how">Kako se igra</button>
+  <button class="big" id="goSelect" data-t="play">Igraj</button>
+  <div id="corner">
+    <div class="seg lang" role="group" aria-label="Jezik / Language"><button data-lang="sr" lang="sr-Latn" aria-label="Srpski">SR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
+    <button id="btnInstall" data-ta="aInstall" aria-label="Dodaj igru na početni ekran"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11.3l3 3 3-3M10.5 18.3h3"/></svg></button>
+  </div>
+</section>
+
+<section id="how" class="screen" hidden>
+  <header><h2 data-t="how">Kako se igra</h2><button class="big alt" id="howBack" data-t="back">Nazad</button></header>
+  <div class="how">
+    <div><b>SHOOT</b><p data-t="hShoot">Drži, pa pusti kad crta uđe u zeleno. Koš vredi 1, iza linije 2. Blizu koša zakucavaš.</p></div>
+    <div><b>CROSSOVER</b><p data-t="hCross">Promena ispred sebe, pa prolaz. Palicom biraš stranu. Troši energiju.</p></div>
+    <div><b>STEAL</b><p data-t="hSteal">Uzimaš loptu iz blizine. Ako promašiš, usporen si.</p></div>
+    <div><b>BLOCK</b><p data-t="hBlock">Skačeš na šut protivnika.</p></div>
+    <div><b>JUMP</b><p data-t="hJump">Lopta je slobodna: uzima je ko je prvi dodirne, u vazduhu ili na podu.</p></div>
+    <div><b data-t="hClearT">IZNESI</b><p data-t="hClear">Kad odbrana osvoji loptu, prvo mora iza linije.</p></div>
+    <div><b data-t="hOutT">AUT</b><p data-t="hOut">Ako sa loptom pređeš liniju terena, lopta ide protivniku.</p></div>
+    <div><b data-t="hEndT">KRAJ</b><p data-t="hEnd">Pobeđuje ko prvi da 21 ili vodi posle 3 minuta. Ako je nerešeno, produžetak do 2 poena.</p></div>
+  </div>
+</section>
+
+<section id="select" class="screen" hidden>
+  <header><h2 id="selTitle"></h2><button class="big alt" id="selBack" data-t="back">Nazad</button></header>
+  <div id="cards"></div>
+  <footer>
+    <div class="seg" id="diff" role="group" data-ta="aDiff" aria-label="Težina"></div>
+    <button class="big" id="selNext"></button>
+  </footer>
+</section>
+
+<section id="pause" class="screen" hidden><div class="box">
+  <h2 data-t="pause">Pauza</h2>
+  <div class="row"><button class="big" id="resume" data-t="resume">Nastavi</button><button class="big alt" id="restart" data-t="restart">Ispočetka</button><button class="big alt" id="quit" data-t="change">Drugi likovi</button></div>
+  <div class="seg lang" role="group" aria-label="Jezik / Language"><button data-lang="sr" lang="sr-Latn" aria-label="Srpski">SR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
+</div></section>
+
+<section id="end" class="screen" hidden><div class="box">
+  <h2 id="endTitle"></h2>
+  <div class="score" id="endScore"></div>
+  <table><tbody id="endStats"></tbody></table>
+  <div class="row"><button class="big" id="rematch" data-t="rematch">Revanš</button><button class="big alt" id="endQuit" data-t="change">Drugi likovi</button></div>
+</div></section>
+
+<div id="install" role="dialog" aria-modal="true" aria-labelledby="instTitle" hidden><div>
+  <div class="seg lang" role="group" aria-label="Jezik / Language"><button data-lang="sr" lang="sr-Latn" aria-label="Srpski">SR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
+  <img src="img/icon-192.png" alt="" width="96" height="96">
+  <h2 id="instTitle" data-t="iTitle">Dodaj XBasket na početni ekran?</h2>
+  <p id="instText"></p>
+  <div class="row"><button class="big" id="instYes">Dodaj</button><button class="big alt" id="instNo" data-t="iNo">Ne sada</button></div>
+</div></div>
+
+<div id="rotate"><div>
+  <svg viewBox="0 0 48 48"><rect x="15" y="5" width="18" height="32" rx="3"/><path d="M8 34c3 6 9 9 16 9s12-2 16-7M40 43v-7h-7"/></svg>
+  <h2 data-t="turn">Okreni telefon</h2><p data-t="turnSub">Igra se u položenom položaju.</p>
+</div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. PODEŠAVANJA: ovde se menja osećaj igre
+   Mere su u metrima, kao na pravom 3x3 terenu.
+   x: levo-desno (0 je sredina), z: od osnovne linije (0) ka nama (11), h: visina.
+   ===================================================================== */
+const STEP = 1/120;                 // korak simulacije u sekundama
+const WIN_SCORE = 21;               // pobeda pre isteka vremena
+const GAME_TIME = 180;              // trajanje meča u sekundama
+const SHOT_CLOCK = 14;              // trajanje napada
+const OT_POINTS = 2;                // produžetak: ko prvi da ovoliko poena
+const RULE_CLEAR = true;            // odbrana posle osvojene lopte mora prvo iza linije
+const HALF_W = 7.5, LEN = 11;       // teren 15 x 11
+const HX = 0, HZ = 1.575, RIM_H = 3.05, RIM_R = .34, BOARD_Z = 1.12;
+const ARC = 6.75, CORNER_X = 6.6, CORNER_Z = 2.99;
+const BALL_R = .16, REACH = 2.25;
+const GRAV_P = 13, GRAV_B = 9.8;
+const SWEET = .75, CHARGE_TIME = .8; // zelena zona i trajanje šuta
+const DASH_COST = 35, CROSS_T = .25; // cena driblinga i trajanje jedne promene
+const TEAM = ['#ffcf33', '#4cc3ff'];
+const INK = '#16202a', CREAM = '#fbeed3';
+
+/* ---- tekstovi na oba jezika; natpisi na dugmadima (SHOOT, STEAL...) i imena igrača su isti ---- */
+const TXT = {
+  sr:{ code:'sr-Latn',
+    play:'Igraj', how:'Kako se igra', back:'Nazad', next:'Dalje', start:'Počni meč', pickMe:'Izaberi svog igrača', pickFoe:'Izaberi protivnika',
+    lako:'Lako', srednje:'Srednje', tesko:'Teško', spd:'Brzina', rng:'Šut', jmp:'Skok', drb:'Dribling', stl:'Krađa', def:'Odbrana', of5:n=>n+' od 5',
+    about:['Zid u odbrani, ali spor.','Najbrža, ali slaba u odbrani.','Zakucava, ali slabo šutira.','Krade lopte, ali slabo skače.','Pogađa izdaleka, ali je spor.'],
+    hShoot:'Drži dugme i pusti ga kad crta uđe u zeleno. Koš vredi 1 poen, trojka 2. Blizu koša zakucavaš ili polažeš.',
+    hCross:'Prednja promena, pa prolaz. Palicom biraš stranu. Troši energiju.',
+    hSteal:'Kradeš loptu kad si blizu. Ako promašiš, kratko si usporen.', hBlock:'Skačeš da blokiraš protivnikov šut.',
+    hJump:'Skačeš po slobodnu loptu. Uzima je ko je prvi dodirne, u vazduhu ili na podu.',
+    hClearT:'IZNESI', hClear:'Kad odbrana osvoji loptu, prvo mora da je iznese iza linije.',
+    hOutT:'AUT', hOut:'Ako sa loptom pređeš liniju terena, lopta ide protivniku.',
+    hEndT:'KRAJ', hEnd:'Pobeđuje ko prvi stigne do 21 ili vodi posle 3 minuta. Ako je nerešeno, igra se produžetak do 2 poena.',
+    starts:n=>n+' počinje', wins:n=>n+' pobeđuje', ball:n=>'Lopta: '+n, over:'Kraj!', ot:'Produžetak!', otSub:n=>'Pobeđuje ko prvi da '+n+' poena', otShort:'PROD.', to:n=>'DO '+n,
+    three:'Trojka!', basket:'Koš!', dunk:'Zakucavanje!', layup:'Polaganje!', out:'Aut!', shotClock:'Istekao napad!',
+    perfect:'SAVRŠENO', early:'RANO', late:'KASNO', covered:c=>c.she?', POKRIVENA':', POKRIVEN', airball:'NI OBRUČ!', blocked:'BLOKADA!', faked:c=>c.she?'PREVARENA!':'PREVAREN!',
+    stolen:'UKRADENA LOPTA!', clearFirst:'PRVO IZA LINIJE', cleared:'MOŽE ŠUT!', rebound:'SKOK!', gotBall:'LOPTA!',
+    tipClear:'Prvo iznesi loptu iza linije', tipShoot:'Drži SHOOT i pusti kad crta uđe u zeleno', tipDefend:'Stani između protivnika i koša',
+    pause:'Pauza', resume:'Nastavi', restart:'Ispočetka', change:'Drugi igrači', rematch:'Revanš', win:'Pobeda!', lose:'Poraz',
+    sOne:'Za 1 poen', sTwo:'Trojke', sReb:'Skokovi', sStl:'Ukradene lopte', sBlk:'Blokade',
+    iTitle:'Dodaj XBasket na početni ekran?', iAdd:'Dodaj', iNo:'Ne sada', iOk:'Razumem', iText:'Imaćeš XBasket ikonicu na telefonu, a igra će se otvarati preko celog ekrana.',
+    iIos:'Dodirni dugme <b>Podeli</b> (Share, kvadrat sa strelicom) u pregledaču, pa izaberi <b>Dodaj na početni ekran</b> (Add to Home Screen).',
+    iAndroid:'Otvori meni pregledača (<b>⋮</b>), pa izaberi <b>Dodaj na početni ekran</b> ili <b>Instaliraj aplikaciju</b>.',
+    iPc:'Otvori igru na telefonu, pa dodirni ovu istu ikonicu. Na računaru klikni na ikonicu za instalaciju u adresnoj traci, ako je pregledač nudi.',
+    turn:'Okreni telefon', turnSub:'XBasket se igra sa položenim telefonom.', keyA:'Space ili K', keyB:'X ili L',
+    aCourt:'Teren za basket', aMove:'Kretanje', aSound:'Zvuk', aPause:'Pauza', aInstall:'Dodaj igru na početni ekran', aDiff:'Težina' },
+  en:{ code:'en',
+    play:'Play', how:'How to play', back:'Back', next:'Next', start:'Start game', pickMe:'Choose your player', pickFoe:'Choose your opponent',
+    lako:'Easy', srednje:'Medium', tesko:'Hard', spd:'Speed', rng:'Shooting', jmp:'Jumping', drb:'Dribbling', stl:'Stealing', def:'Defense', of5:n=>n+' out of 5',
+    about:['A wall on defense, but slow.','The fastest, but weak on defense.','Dunks hard, but shoots poorly.','Steals the ball, but can\'t jump.','Deadly from deep, but slow.'],
+    hShoot:'Hold the button and let go when the line is in the green. A basket is worth 1 point, a shot from behind the arc 2. Close to the hoop you dunk or lay it in.',
+    hCross:'Switch hands in front of you, then drive past. Pick a side with the stick. Uses energy.',
+    hSteal:'Take the ball when you are close. If you miss, you slow down for a moment.', hBlock:'Jump to block your opponent\'s shot.',
+    hJump:'Jump for a loose ball. Whoever touches it first gets it, in the air or on the floor.',
+    hClearT:'CLEAR IT', hClear:'When the defense wins the ball, it has to take it behind the arc first.',
+    hOutT:'OUT', hOut:'If you cross the court line with the ball, your opponent gets it.',
+    hEndT:'WINNING', hEnd:'First to 21 wins, or whoever leads after 3 minutes. If it is tied, overtime is played to 2 points.',
+    starts:n=>n+' starts', wins:n=>n+' wins', ball:n=>n+'\'s ball', over:'Game over!', ot:'Overtime!', otSub:n=>'First to '+n+' points wins', otShort:'OT', to:n=>'TO '+n,
+    three:'From downtown!', basket:'Bucket!', dunk:'Slam dunk!', layup:'Layup!', out:'Out of bounds!', shotClock:'Shot clock violation!',
+    perfect:'PERFECT', early:'EARLY', late:'LATE', covered:()=>', CONTESTED', airball:'AIR BALL!', blocked:'BLOCKED!', faked:()=>'FAKED OUT!',
+    stolen:'STEAL!', clearFirst:'CLEAR IT FIRST', cleared:'CLEARED!', rebound:'REBOUND!', gotBall:'GOT IT!',
+    tipClear:'Take the ball behind the arc first', tipShoot:'Hold SHOOT and let go when the line is in the green', tipDefend:'Stay between your opponent and the hoop',
+    pause:'Paused', resume:'Resume', restart:'Restart', change:'Change players', rematch:'Rematch', win:'You win!', lose:'You lose',
+    sOne:'1PT', sTwo:'2PT', sReb:'Rebounds', sStl:'Steals', sBlk:'Blocks',
+    iTitle:'Add XBasket to your home screen?', iAdd:'Add', iNo:'Not now', iOk:'Got it', iText:'You get an XBasket icon on your phone, and the game opens in full screen.',
+    iIos:'Tap the <b>Share</b> button (the square with an arrow) in your browser, then choose <b>Add to Home Screen</b>.',
+    iAndroid:'Open the browser menu (<b>⋮</b>), then choose <b>Add to Home screen</b> or <b>Install app</b>.',
+    iPc:'Open the game on your phone and tap this same icon. On a computer, click the install icon in the address bar if your browser shows one.',
+    turn:'Turn your phone', turnSub:'XBasket is played in landscape.', keyA:'Space or K', keyB:'X or L',
+    aCourt:'Basketball court', aMove:'Movement', aSound:'Sound', aPause:'Pause', aInstall:'Add the game to your home screen', aDiff:'Difficulty' }
+};
+let lang=(()=>{                                // prvi put: jezik telefona ili vremenska zona, posle ono što igrač izabere
+  const l=navigator.languages&&navigator.languages.length?[...navigator.languages]:[navigator.language||''];
+  if(l.some(x=>/^(sr|hr|bs|sh|cnr)\b/i.test(x))) return 'sr';
+  try{ if(/Belgrade|Podgorica|Sarajevo|Zagreb/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)) return 'sr'; }catch(e){}
+  return 'en';
+})();
+const say = (k,v) => { const x=TXT[lang][k]; return typeof x==='function'?x(v):x; };
+
+const DIFFS = {
+  lako:    {react:.42, speed:.86, timing:.17, steal:.3,  block:.35, dribble:.35, line:.45},
+  srednje: {react:.27, speed:.94, timing:.10, steal:.5,  block:.6,  dribble:.5,  line:.7},
+  tesko:   {react:.15, speed:1,   timing:.06, steal:.75, block:.8,  dribble:.65, line:.9}
+};
+
+/* =====================================================================
+   2. LIKOVI: osobine od 1 do 5, izgled u delu 9
+   ===================================================================== */
+const STATS = ['spd','rng','jmp','drb','stl','def'];
+const CHARS = [
+  {name:'Baja',  st:{spd:2,rng:3,jmp:3,drb:3,stl:3,def:5},
+    k:.98, fat:1.14, tall:2.72, skin:'#8f979f', leg:'#8f979f', neck:'#f6f4ef', shoe:'#f1f1ea', jersey:'#2f6fe4', numCol:'#ffffff', shorts:'#1c3f96', num:'1', head:headBaja, tail:'#ffffff'},
+  {name:'Pinky', she:true, st:{spd:5,rng:3,jmp:3,drb:4,stl:3,def:2},
+    k:.99, fat:.86, tall:2.72, skin:'#f19ebb', leg:'#f19ebb', neck:'#fdf8f5', shoe:'#1fa7a0', jersey:'#2f6fe4', numCol:'#ffffff', shorts:'#eef1f8', num:'2', head:headPinky, tail:'#ffffff'},
+  {name:'Boss',  st:{spd:3,rng:2,jmp:5,drb:3,stl:2,def:3},
+    k:1.05, fat:1.14, skin:'#74472c', leg:'#74472c', shoe:'#d8d2c4', jersey:'#ffcf33', shorts:'#3a3f46', num:'6', head:headBoss},
+  {name:'Gliša', st:{spd:3,rng:3,jmp:2,drb:5,stl:5,def:3},
+    k:.9, fat:1.28, skin:'#1c2025', leg:'#4a4540', shoe:'#5b534b', jersey:'#2f6fe4', numCol:'#ffffff', shorts:'#1c3f96', num:'14', head:headGlisa, bird:true},
+  {name:'Flyer', st:{spd:2,rng:5,jmp:3,drb:3,stl:3,def:2},
+    k:1.07, fat:.88, skin:'#8d5a3b', leg:'#8d5a3b', shoe:'#f1f1ea', jersey:'#e0392f', numCol:'#fbeed3', shorts:'#f1ece0', num:'23', head:headFlyer}
+];
+
+/* =====================================================================
+   3. POMOĆNE FUNKCIJE I STANJE
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const lerp = (a,b,t) => a+(b-a)*t;
+const rand = (a,b) => a+Math.random()*(b-a);
+const gauss = () => (Math.random()+Math.random()+Math.random()+Math.random()-2)*1.73;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const other = i => 1-i;
+const gapOf = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
+const hoopDist = p => Math.hypot(p.x-HX,p.z-HZ);
+const toHoop = p => { const d=hoopDist(p)||1; return [(HX-p.x)/d,(HZ-p.z)/d]; };
+const beyondArc = p => p.z<CORNER_Z ? Math.abs(p.x)>CORNER_X : hoopDist(p)>ARC;
+const angleTo = (dx,dz) => Math.atan2(dx,-dz);          // 0 znači da igrač gleda u koš
+const dunkRange = p => 1.7+.15*p.st.jmp;
+const jumpSpeed = p => Math.sqrt(2*GRAV_P*(.5+.1*p.st.jmp));
+// tačka u odnosu na igrača: r desno od njega, u uvis, f ispred njega
+function local(p,r,u,f){ const c=Math.cos(p.yaw), s=Math.sin(p.yaw); return [p.x+r*c+f*s, p.h+u, p.z+r*s-f*c]; }
+
+let G = null;            // trenutni meč
+let screenName = 'title';
+let muted = false;
+
+function makePlayer(ci, side){
+  return {side, c:CHARS[ci], st:CHARS[ci].st, x:0, z:8, h:0, vx:0, vz:0, vh:0, yaw:0, face:0, run:0, hand:1,
+    energy:100, charge:-1, hop:false, cross:null, burst:0, bx:0, bz:0, autoCd:0, stun:0, fell:1, slow:0, stealCd:0, stealAnim:0,
+    safe:0, follow:0, slam:0, landed:0, dunk:null, mood:'', celeb:null, bounce:0, pose:null};
+}
+const newInput = () => ({mx:0, mz:0, a:false, aP:false, bP:false});
+const newAI = d => ({d:DIFFS[d], tick:0, mx:0, mz:0, plan:null, lane:1, hold:SWEET, tx:0, tz:5, saw:false, sawDunk:false, jumpIn:-1, rolled:false, ex:0, ez:0});
+const newStat = () => ({att:0, made:0, att3:0, made3:0, reb:0, stl:0, blk:0});
+function newMatch(a, b, diff, demo){
+  const first = Math.random()<.5 ? 0 : 1;               // bacanje novčića
+  G = {demo, diff, time:0, phase:'ready', t:0, t0:1, clock:SHOT_CLOCK, game:GAME_TIME, timeUp:false, ot:false, otBase:[0,0],
+    score:[0,0], first, off:first, next:0, mustClear:false, winner:-1,
+    p:[makePlayer(a,0), makePlayer(b,1)], inp:[newInput(), newInput()],
+    ai:[demo?newAI(diff):null, newAI(diff)],
+    ball:{x:0,h:1,z:8,vx:0,vh:0,vz:0,rot:0,holder:-1}, shot:null, quiet:0, looseT:0,
+    net:0, fx:[], texts:[], banner:null, shake:0, hype:0, lastTick:0, endT:0, warnT:0, hold:.8, zoom:0, zp:0,
+    hint:{shoot:false, defend:false, clear:false}, stat:[newStat(), newStat()]};
+  checkBall(first);
+  if(!demo) banner(say('starts',G.p[first].c.name), '', TEAM[first]);
+}
+
+/* =====================================================================
+   4. PRAVILA IGRE
+   ===================================================================== */
+const spot = (side,off) => side===off ? {x:0,z:8.95} : {x:0,z:7.15};
+function resetBody(p){ Object.assign(p,{h:0,vx:0,vz:0,vh:0,charge:-1,hop:false,cross:null,burst:0,stun:0,slow:0,stealCd:0,stealAnim:0,safe:0,follow:0,slam:0,dunk:null,mood:'',celeb:null,landed:0}); }
+function checkBall(side){                                // napad kreće sa vrha, iza linije
+  for(const p of G.p){ resetBody(p); Object.assign(p,spot(p.side,side)); p.face=p.yaw=p.side===side?0:Math.PI; }
+  G.off=side; G.ball.holder=side; G.shot=null; G.clock=SHOT_CLOCK; G.mustClear=false; G.phase='ready'; G.t=.6;
+}
+function giveBall(side){
+  const p=G.p[side], fresh=side!==G.off;
+  if(fresh){ G.off=side; G.clock=SHOT_CLOCK; G.mustClear=RULE_CLEAR && !beyondArc(p); }  // odbrana je uzela: novo vreme
+  G.ball.holder=side; G.phase='play'; G.shot=null; p.bounce=0; p.safe=.45; p.cross=null; p.charge=-1; p.burst=0;
+}
+function loosen(vx,vh,vz,quiet){
+  const b=G.ball; b.holder=-1; b.vx=vx; b.vh=vh; b.vz=vz;
+  G.phase='loose'; G.quiet=quiet; G.looseT=0; G.shot=null;
+  for(const a of G.ai) if(a){ a.rolled=false; a.tick=0; }
+}
+function deadBall(next,title,sub,col,T){
+  G.phase='dead'; G.next=next; G.t=G.t0=T||1.8; G.hold=.8; G.ball.holder=-1; G.mustClear=false;
+  for(const p of G.p){ p.charge=-1; p.cross=null; p.burst=0; if(p.dunk){ p.dunk=null; p.vh=0; } }
+  banner(title,sub,col);
+}
+function turnover(what){                                 // lopta ide odbrani
+  const next=other(G.off); sfx.whistle();
+  deadBall(next,say(what),say('ball',G.p[next].c.name),CREAM);
+}
+function win(side){
+  G.winner=side; G.phase='over'; G.endT=G.p[side].celeb?3.6:2.4; G.ball.holder=-1; G.mustClear=false;
+  for(const p of G.p){ p.charge=-1; p.cross=null; p.burst=0; p.dunk=null; }
+  G.p[side].mood='happy'; G.p[other(side)].mood='sad'; G.hype=1;
+  banner(say('over'),say('wins',G.p[side].c.name),TEAM[side]); sfx.buzzer(); sfx.cheer();
+}
+function timeOver(){                                     // istekla su 3 minuta
+  if(G.score[0]!==G.score[1]) return win(G.score[0]>G.score[1]?0:1);
+  G.ot=true; G.timeUp=false; G.otBase=G.score.slice(); sfx.buzzer();
+  deadBall(other(G.first),say('ot'),say('otSub',OT_POINTS),CREAM,2.6);  // počinje ko nije počeo meč
+}
+function scoreBasket(side,pts,what){                    // what: three, basket, dunk ili layup
+  const p=G.p[side], b=G.ball, st=G.stat[side];
+  G.score[side]+=pts; st.made++; if(pts===2) st.made3++;
+  Object.assign(b,{x:HX,z:HZ-.02,vx:0,vz:0,vh:-2.4,holder:-1});
+  G.net=1; G.hype=1; sfx.swish(); sfx.cheer(); buzz(side===0?40:15);
+  burst(HX,RIM_H,HZ,TEAM[side],16); floatText(HX+.9,RIM_H+.5,HZ,'+'+pts,TEAM[side],58);
+  const kind = pts===2 ? 'three' : what==='dunk' ? (Math.random()<.5?'biceps':'strut') : '';
+  if(kind){ p.celeb={type:kind,t:0,arm:Math.random()<.5?1:-1}; G.zp=side; }
+  if(G.ot ? G.score[side]-G.otBase[side]>=OT_POINTS : G.score[side]>=WIN_SCORE) return win(side);
+  if(G.timeUp && !G.ot) return timeOver();
+  deadBall(other(side),say(what),'',TEAM[side],kind?3.7:2); if(kind) G.hold=2.5;
+  p.mood='happy'; G.p[other(side)].mood='sad';
+}
+
+/* ---- šut ---- */
+function contestOn(p){                                   // koliko je šuter pokriven, od 0 do 1
+  const o=G.p[other(p.side)], g=gapOf(p,o); if(o.stun>0) return 0;
+  const [tx,tz]=toHoop(p), front=((o.x-p.x)*tx+(o.z-p.z)*tz)/(g||1);
+  return clamp(clamp(1-(g-.8)/1.35,0,1)*(front>.1?1:.4)*(o.h>.2?1:.6)*(.64+.12*o.st.def),0,1);
+}
+// zelena zona: uža je iza linije i kad je šuter pokriven; merač uvek crta baš ovu širinu
+const greenHalf = p => clamp((beyondArc(p)?.036:.055)+.01*(p.st.rng-3),.02,.09)*(1-.35*contestOn(p));
+function baseChance(p,d){
+  let b = d<1.7 ? .84 : !beyondArc(p) ? lerp(.74,.5,clamp((d-1.7)/5,0,1)) : lerp(.33,.05,clamp((d-7.7)/4,0,1));
+  if(d>3.5) b+=(p.st.rng-3)*.05;
+  return clamp(b,.03,.95);
+}
+function shotBall(c){                                    // put lopte u rukama tokom šuta, u odnosu na igrača
+  if(c<.32){ const k=c/.32; return [lerp(.24,.12,k),lerp(.8,1.15,k),lerp(.34,.3,k)]; }
+  if(c<.7){ const k=(c-.32)/.38, e=k*k*(3-2*k); return [lerp(.12,.17,e),lerp(1.15,2.16,e),lerp(.3,.14,e)]; }
+  return [.17,lerp(2.16,2.24,(c-.7)/.3),.16];
+}
+function releaseShot(p){
+  const d=hoopDist(p), c=contestOn(p), two=beyondArc(p), pts=two?2:1;
+  const e=p.charge-SWEET, off=Math.abs(e), gw=greenHalf(p), base=baseChance(p,d), green=off<=gw;
+  const chance = base*clamp(1-(off-gw)/.3,.06,1)*(1-c*.65);
+  let out = green||Math.random()<chance ?          // pušteno u zelenom uvek ulazi, osim ako ga odbrana blokira
+    (Math.random()<(green?.8:.4)?'swish':'roll') : 'rim';
+  if(out==='rim' && !green && Math.random()<clamp((off-.22)*4,0,.9)) out='air';
+
+  const [ux,uz]=toHoop(p), b=G.ball; let tx=HX, tz=HZ, th=RIM_H, kind='';
+  if(out==='roll'){ const a=rand(0,6.28); tx+=Math.sin(a)*.15; tz+=Math.cos(a)*.15; th+=BALL_R; }
+  if(out==='rim'){                                       // kratak, predug ili u stranu
+    const r=Math.random(); kind = r<.25?'side' : (e<-.02?r<.8:e>.02?r<.4:r<.6)?'short':'long';
+    if(kind==='short'){ tx-=ux*RIM_R; tz-=uz*RIM_R; th+=.1; }
+    if(kind==='long'){ tx+=ux*RIM_R*.8; tz=Math.max(BOARD_Z+BALL_R,HZ+uz*RIM_R); th+=rand(.15,.4); }
+    if(kind==='side'){ const q=Math.random()<.5?1:-1; tx+=-uz*q*RIM_R*1.1; tz=Math.max(BOARD_Z+BALL_R,tz+ux*q*RIM_R*1.1); th+=.09; }
+  }
+  if(out==='air'){ const k=e<0?rand(.7,1.4):-rand(.3,.6), q=rand(-.6,.6); tx-=ux*k-uz*q*.5; tz-=uz*k; if(e>0) tx+=(Math.random()<.5?1:-1)*1.15; }
+
+  const [sx,sh,sz]=local(p,...shotBall(p.charge)), T=.7+.06*d;
+  Object.assign(b,{x:sx,h:Math.max(sh,p.h+1.5),z:sz,holder:-1});
+  b.vx=(tx-b.x)/T; b.vz=(tz-b.z)/T; b.vh=(th-b.h+.5*GRAV_B*T*T)/T;
+  G.shot={by:p.side,t:0,T,out,kind,pts,tx,tz,th,ux,uz,d,stage:0};
+  G.phase='shot';
+  const st=G.stat[p.side]; st.att++; if(two) st.att3++;
+  p.charge=-1; p.follow=.75; p.face=angleTo(ux,uz); if(p.h<=0){ p.vh=2.4; p.h=.001; } p.hop=false;
+  sfx.throwBall();
+  if(p.side===0 && !G.demo){
+    G.hint.shoot=true;
+    floatText(p.x,p.h+2.35,p.z,say(green?'perfect':e<0?'early':'late')+(c>.45?say('covered',p.c):''),green?'#7dff8a':CREAM,30);
+  }
+}
+function stepShot(dt){
+  const b=G.ball, S=G.shot, o=G.p[other(S.by)];
+  S.t+=dt; b.vh-=GRAV_B*dt; b.x+=b.vx*dt; b.z+=b.vz*dt; b.h+=b.vh*dt; b.rot-=dt*7;
+  if(S.stage===0 && S.t<.4 && o.h>.12 && o.stun<=0){     // blokada: ruka stigne do lopte
+    const [hx,hh,hz]=local(o,0,REACH,.2);
+    if(Math.hypot(b.x-hx,b.h-hh,b.z-hz)<.2+.055*o.st.def) return blocked(o,S.ux,S.uz);
+  }
+  if(S.stage===0 && S.out!=='air' && S.t>=S.T){
+    b.x=S.tx; b.z=S.tz; b.h=S.th;
+    if(S.out==='swish') return scoreBasket(S.by,S.pts,S.pts===2?'three':'basket');
+    sfx.rim(); G.net=.4; G.shake=Math.max(G.shake,3);
+    if(S.out==='roll'){ S.stage=1; S.t=0; S.T=2*2.5/GRAV_B; b.vh=2.5; b.vx=(HX-b.x)/S.T; b.vz=(HZ-b.z)/S.T; return; }
+    if(G.timeUp && !G.ot) return timeOver();
+    const far=S.d>5?1.3:1;
+    if(S.kind==='long') return loosen(rand(-1.6,1.6),rand(1.7,3.4),rand(1.9,3.8)*far,.05);
+    if(S.kind==='side') return loosen(Math.sign(b.x-HX||1)*rand(1.1,3.4)*far,rand(2.2,4),rand(-.2,1.6),.05);
+    return loosen(-S.ux*rand(.9,3.2)*far+rand(-.9,.9),rand(2.4,4.4),Math.max(.5,-S.uz*rand(.9,3.2)*far),.05);
+  }
+  if(S.stage===1 && S.t>=S.T) return scoreBasket(S.by,S.pts,S.pts===2?'three':'basket');
+  if(S.out==='air' && b.h<RIM_H-.3 && b.vh<0){           // promašen ceo koš: lopta je slobodna
+    floatText(HX,RIM_H-.6,HZ,say('airball'),CREAM,34);
+    if(G.timeUp && !G.ot) return timeOver();
+    loosen(b.vx*.8,b.vh,b.vz*.8,0);
+  }
+}
+function blocked(o,ux,uz){
+  const b=G.ball; G.stat[o.side].blk++; sfx.block(); buzz(60); G.shake=8; G.hype=Math.max(G.hype,.7);
+  floatText(o.x,o.h+2.4,o.z,say('blocked'),TEAM[o.side],40); burst(b.x,b.h,b.z,CREAM,10);
+  if(G.timeUp && !G.ot) return timeOver();
+  loosen(-ux*rand(1.2,3)+rand(-1.3,1.3),rand(1.4,2.8),-uz*rand(1.2,3),.22);
+}
+
+/* ---- zakucavanje i polaganje ---- */
+function startDunk(p){
+  const d=hoopDist(p)||1, ux=(p.x-HX)/d, uz=(p.z-HZ)/d;
+  p.dunk={t:0,T:.52,x0:p.x,z0:p.z,h0:p.h,x1:HX+ux*.45,z1:Math.max(HZ+.08,HZ+uz*.45),h1:RIM_H+.16-2.1,contest:contestOn(p),tried:false,slam:p.st.jmp>=3};
+  p.face=angleTo(-ux,-uz); p.charge=-1; p.cross=null; p.burst=0; p.vx=p.vz=0; sfx.jump();
+  G.stat[p.side].att++; if(p.side===0) G.hint.shoot=true;
+}
+function stepDunk(p,dt){
+  const D=p.dunk, o=G.p[other(p.side)]; D.t+=dt;
+  const k=clamp(D.t/D.T,0,1);
+  p.x=lerp(D.x0,D.x1,k); p.z=lerp(D.z0,D.z1,k); p.h=lerp(D.h0,D.h1,k)+Math.sin(k*Math.PI)*.22;
+  turn(p,dt);
+  if(!D.tried && k>.3 && o.h>.12 && o.stun<=0 && Math.hypot(o.x-p.x,o.z-p.z,(o.h-p.h)*.7)<.75+.09*o.st.def){
+    D.tried=true;
+    if(Math.random()<.33+.09*(o.st.def-3)-.05*(p.st.jmp-3)){
+      holdBall(p,0); p.dunk=null; p.vh=0; p.stun=.35; const [ux,uz]=toHoop(p); return blocked(o,ux,uz);
+    }
+  }
+  if(k<1) return;
+  p.dunk=null; p.vh=-.3; p.slam=.35;
+  if(Math.random()<(D.slam?.95:.88)-D.contest*.5-(D.tried?.12:0)){
+    if(D.slam){ G.shake=12; sfx.dunk(); }
+    scoreBasket(p.side,1,D.slam?'dunk':'layup');
+  } else {
+    Object.assign(G.ball,{x:HX+(D.x1-HX)*.6,z:HZ+(D.z1-HZ)*.6,h:RIM_H+.16}); sfx.rim(); G.net=.6;
+    if(G.timeUp && !G.ot) return timeOver();
+    loosen(rand(-2.4,2.4),rand(2.8,4.4),rand(.8,3.2),.14);
+  }
+}
+
+/* ---- crossover: prednja promena pa prolaz ---- */
+function crossOut(p,to){ const [tx,tz]=toHoop(p), dx=tx*.8-tz*to*.7, dz=tz*.8+tx*to*.7, n=Math.hypot(dx,dz); return outside(p.x+dx/n*3.4,p.z+dz/n*3.4); }
+function startCross(p,mx,mz){
+  const [tx,tz]=toHoop(p), m=Math.hypot(mx,mz), side=mx*-tz+mz*tx;   // side: koliko palica vuče udesno od igrača
+  let to = m>.3 && Math.abs(side)>.3 ? Math.sign(side) : -p.hand;
+  if(m<=.3 && crossOut(p,to) && !crossOut(p,-to)) to=-to;      // bez palice nikad ne vodi u aut
+  p.energy-=DASH_COST; p.cross={t:0,n:to===p.hand?2:1,from:p.hand,to,go:true}; p.face=angleTo(tx,tz); sfx.dash();
+}
+function stepCross(p,inp,dt){
+  const X=p.cross, before=X.t; X.t+=dt;
+  for(let i=0;i<X.n;i++){ const hit=(i+.5)*CROSS_T; if(before<hit && X.t>=hit) sfx.bounce(); }
+  if(X.t<X.n*CROSS_T) return;
+  p.hand=X.to; p.cross=null; p.bounce=.5;
+  if(!X.go) return;
+  const o=G.p[other(p.side)], [tx,tz]=toHoop(p), rx=-tz*X.to, rz=tx*X.to;  // strana na koju je lopta otišla
+  let dx=tx*.8+rx*.7, dz=tz*.8+rz*.7; const m=Math.hypot(inp.mx,inp.mz);
+  if(m>.4){ const fwd=(inp.mx*tx+inp.mz*tz)/m; if(fwd<.35){ dx=inp.mx/m+rx*.25; dz=inp.mz/m+rz*.25; } }
+  const n=Math.hypot(dx,dz); p.bx=dx/n; p.bz=dz/n; p.burst=.36; dust(p.x,p.z,-p.bx,6);
+  const g=gapOf(p,o);
+  if(g<1.95 && o.h<.2 && ((o.x-p.x)*tx+(o.z-p.z)*tz)>-.2 && Math.random()<clamp(.45+.11*(p.st.drb-o.st.def),.15,.85)){
+    o.stun=.38+.05*p.st.drb; o.fell=X.to; floatText(o.x,2.2,o.z,say('faked',o.c),TEAM[p.side],32);
+  }
+}
+
+/* ---- krađa i sudar tela ---- */
+function trySteal(p){
+  const o=G.p[other(p.side)], g=gapOf(p,o); p.stealCd=.85; p.stealAnim=.26; p.face=angleTo(o.x-p.x,o.z-p.z);
+  if(p.side===0) G.hint.defend=true;
+  let ch=0;
+  if(g<1.5 && o.h<.2 && !o.dunk && o.safe<=0){
+    ch=.27+.11*(p.st.stl-o.st.drb)+(o.charge>=0?.08:0); if(o.cross||o.burst>0) ch*=.25; ch=clamp(ch,.04,.7);
+  }
+  if(Math.random()<ch){
+    o.charge=-1; o.cross=null; o.burst=0; o.stun=.4; o.fell=1; giveBall(p.side);
+    G.stat[p.side].stl++; G.hype=Math.max(G.hype,.6); sfx.steal(); buzz(35); floatText(p.x,2.2,p.z,say('stolen'),TEAM[p.side],38);
+  } else { p.slow=.55; sfx.miss(); }
+}
+function collide(){
+  const [a,b]=G.p; if(a.dunk||b.dunk||a.burst>0||b.burst>0||a.h>.7||b.h>.7) return;
+  let dx=b.x-a.x, dz=b.z-a.z, g=Math.hypot(dx,dz); const push=.82-g; if(push<=0) return;
+  if(g<.01){ dx=0; dz=1; g=1; }
+  const h=G.ball.holder, wa=h===0?.8:h===1?.2:.5;        // igrač sa loptom teže pomera odbranu
+  a.x-=dx/g*push*wa; a.z-=dz/g*push*wa; b.x+=dx/g*push*(1-wa); b.z+=dz/g*push*(1-wa); fence(a,0); fence(b,0);   // guranjem se ne izlazi u aut
+}
+/* ---- ivica terena: bez lopte igrač staje na liniji, a sa loptom može da pregazi liniju i to je aut ---- */
+const outside = (x,z) => Math.abs(x)>HALF_W||z<0||z>LEN;
+function fence(p,pad){ p.x=clamp(p.x,-HALF_W-pad,HALF_W+pad); p.z=clamp(p.z,-pad*.55,LEN+pad*.6); }
+
+/* ---- jedan igrač, jedan korak ---- */
+function turn(p,dt){ let d=(p.face-p.yaw)%(2*Math.PI); if(d>Math.PI) d-=2*Math.PI; if(d<-Math.PI) d+=2*Math.PI; p.yaw+=d*Math.min(1,dt*13); }
+function stepPlayer(p,inp,dt){
+  const has=G.ball.holder===p.side, o=G.p[other(p.side)], ai=G.ai[p.side];
+  p.energy=Math.min(100,p.energy+(has?11:20)*dt);
+  for(const k of ['burst','stun','slow','stealCd','stealAnim','safe','follow','slam','landed','autoCd']) if(p[k]>0) p[k]=Math.max(0,p[k]-dt);
+  if(p.dunk) return stepDunk(p,dt);
+
+  const free=p.stun<=0, ground=p.h<=0, m0=Math.hypot(inp.mx,inp.mz), n=m0>1?m0:1, mx=inp.mx/n, mz=inp.mz/n, m=Math.min(1,m0);
+  if(free && has && G.phase==='play'){
+    if(p.cross) stepCross(p,inp,dt);
+    else if(p.charge>=0){
+      p.charge+=dt/CHARGE_TIME;
+      if(p.charge>=.42 && ground && !p.hop){ p.hop=true; p.vh=3.7; p.h=.001; }
+      if(!inp.a || p.charge>=1 || G.clock<=0){ p.charge=Math.min(1,p.charge); releaseShot(p); }
+    } else if(inp.aP && ground){
+      if(G.mustClear){ if(G.warnT<=0){ G.warnT=.8; floatText(p.x,2.3,p.z,say('clearFirst'),CREAM,32); sfx.miss(); } }
+      else if(hoopDist(p)<dunkRange(p)) return startDunk(p);
+      else { p.charge=0; p.hop=false; p.burst=0; }
+    } else if(inp.bP && p.burst<=0 && ground && p.energy>=DASH_COST) startCross(p,mx,mz);
+    else if(m>.5 && p.burst<=0 && p.autoCd<=0){          // promeni ruku kad krene na drugu stranu
+      const [tx,tz]=toHoop(p), side=mx*-tz+mz*tx;
+      if(Math.abs(side)>.6*m && Math.sign(side)!==p.hand){ p.autoCd=.7; p.cross={t:0,n:1,from:p.hand,to:-p.hand,go:false}; }
+    }
+  }
+  if(free && !has){
+    if(inp.aP && ground && p.slow<=0 && G.phase!=='ready'){ p.vh=jumpSpeed(p); p.h=.001; sfx.jump(); if(p.side===0) G.hint.defend=true; }
+    if(inp.bP && G.phase==='play' && G.ball.holder===o.side && p.stealCd<=0) trySteal(p);
+  }
+
+  let sp=(3.05+.42*p.st.spd)*(has?.95:1)*(ai?ai.d.speed:1);
+  if(p.slow>0) sp*=.4; if(p.cross) sp*=p.cross.go?.3:.8;
+  let wx=mx*sp, wz=mz*sp;
+  if(!free||p.charge>=0) wx=wz=0;
+  if(p.stun>0 && p.stun>.25){ const [tx,tz]=toHoop(p); wx=tz*p.fell*1.1; wz=-tx*p.fell*1.1; }   // zatetura se na pogrešnu stranu
+  if(p.cross&&p.cross.go&&free){                         // crossover: telo mami na jednu stranu, pa odraz na drugu
+    const X=p.cross, i=Math.floor(X.t/CROSS_T), a=i%2?-X.from:X.from, w=(X.t/CROSS_T-i<.5?1:-.7)*a*2.7, [tx,tz]=toHoop(p); wx=-tz*w; wz=tx*w;
+  }
+  if(p.burst>0){ p.vx=p.bx*sp*1.72; p.vz=p.bz*sp*1.72; }
+  else { const acc=(p.h>0?9:30)*dt, ex=wx-p.vx, ez=wz-p.vz, e=Math.hypot(ex,ez)||1, k=Math.min(1,acc/e); p.vx+=ex*k; p.vz+=ez*k; }
+
+  if(has){
+    const [tx,tz]=toHoop(p);
+    if(p.charge>=0||p.cross||m<.2) p.face=angleTo(tx,tz);
+    else if(p.burst>0) p.face=angleTo(p.bx+tx*.4,p.bz+tz*.4);
+    else p.face = (mx*tx+mz*tz)/m>-.3 ? angleTo(mx*.8+tx*.5,mz*.8+tz*.5) : angleTo(tx,tz);
+  } else if(p.follow<=0 && p.stun<=0){
+    const t = G.phase==='play' ? o : G.ball; if(Math.hypot(t.x-p.x,t.z-p.z)>.25) p.face=angleTo(t.x-p.x,t.z-p.z);
+  }
+  moveBody(p,dt);
+  if(G.phase==='play' && G.ball.holder===p.side && p.h<=0 && outside(p.x,p.z)){ dust(p.x,p.z,0,6); turnover('out'); }
+}
+function moveBody(p,dt){
+  p.x+=p.vx*dt; p.z+=p.vz*dt; fence(p,isLive()&&(G.ball.holder!==p.side||p.safe>0)?0:.8);   // tek uhvaćena lopta: zalet ga ne iznosi u aut
+  turn(p,dt);
+  p.run+=Math.hypot(p.vx,p.vz)*dt*3.5;
+  if(p.h>0||p.vh>0){ p.vh-=GRAV_P*dt; p.h+=p.vh*dt; if(p.h<=0){ p.h=0; p.vh=0; p.landed=.16; dust(p.x,p.z,0,4); } }
+}
+function dribbleHeight(t){                               // 0 do 1: iz ruke na pod i nazad u ruku
+  const H=.84; if(t<.45) return lerp(H,BALL_R,Math.pow(t/.45,1.6));
+  if(t<.9){ const u=1-(t-.45)/.45; return lerp(BALL_R,H,1-u*u); } return H;
+}
+function holdBall(p,dt){                                 // lopta prati igrača koji je drži
+  const b=G.ball; let l;
+  if(p.dunk){ const k=clamp(p.dunk.t/p.dunk.T,0,1); l=k<.3?[.1,lerp(.95,1.3,k/.3),.3]:[.13,lerp(1.3,2.16,Math.min(1,(k-.3)/.4)),.24]; }
+  else if(p.charge>=0) l=shotBall(p.charge);
+  else if(p.cross){
+    const X=p.cross, i=Math.min(X.n-1,Math.floor(X.t/CROSS_T)), k=clamp(X.t/CROSS_T-i,0,1), a=i%2?-X.from:X.from;
+    l=[lerp(a*.58,-a*.58,k), k<.5?lerp(.55,BALL_R,Math.pow(k*2,1.3)):lerp(BALL_R,.55,1-Math.pow(2-k*2,1.5)), .4];
+  } else {
+    const v=Math.hypot(p.vx,p.vz), t0=p.bounce; p.bounce+=dt*(v>1?2.3:1.65);
+    if(t0<.45&&p.bounce>=.45) sfx.bounce(); if(p.bounce>=1) p.bounce-=1;
+    l=[p.hand*.38,dribbleHeight(p.bounce),.2+Math.min(.26,v*.06)];
+  }
+  [b.x,b.h,b.z]=local(p,...l); b.rot+=dt*(p.charge>=0?0:5);
+}
+function flyBall(dt){
+  const b=G.ball; b.vh-=GRAV_B*dt; b.x+=b.vx*dt; b.z+=b.vz*dt; b.h+=b.vh*dt; b.rot-=b.vx*dt*3+dt*2;
+  if(b.vz<0 && b.z<BOARD_Z+BALL_R && b.z>BOARD_Z-.2 && Math.abs(b.x)<1.12 && b.h>2.8 && b.h<4.2){ b.z=BOARD_Z+BALL_R; b.vz*=-.6; sfx.board(); }
+  if(b.h<BALL_R && b.vh<0){
+    b.h=BALL_R; if(b.vh<-.9) sfx.bounce(); b.vh=b.vh<-.6?b.vh*-.68:0; b.vx*=.86; b.vz*=.86; return true;
+  }
+  if(b.h<=BALL_R+.01){ const k=Math.pow(.45,dt); b.vx*=k; b.vz*=k; }
+  return false;
+}
+function stepLoose(dt){
+  const b=G.ball; G.quiet-=dt; G.looseT+=dt; const floor=flyBall(dt);
+  if(G.quiet<=0){                                        // uzima ko prvi dodirne; ako su stigli zajedno, ko je više skočio
+    const got=G.p.filter(p=>p.stun<=0&&!p.dunk&&Math.hypot(b.x-p.x,b.z-p.z)<.56&&b.h-BALL_R<p.h+REACH&&b.h+BALL_R>p.h);
+    if(got.length){
+      got.sort((m,n)=>n.h-m.h||Math.hypot(b.x-m.x,b.z-m.z)-Math.hypot(b.x-n.x,b.z-n.z));
+      const p=got[0], air=b.h>1.2; if(air) G.stat[p.side].reb++;
+      floatText(p.x,p.h+2.25,p.z,say(air?'rebound':'gotBall'),TEAM[p.side],34); sfx.steal(); return giveBall(p.side);
+    }
+  }
+  const outX=Math.abs(b.x)-HALF_W, outZ=Math.max(-b.z,b.z-LEN), out=Math.max(outX,outZ);
+  if((floor&&out>0)||out>1.4||G.looseT>9) turnover('out');
+}
+
+/* ---- glavni korak igre ---- */
+const isLive = () => G.phase==='play'||G.phase==='shot'||G.phase==='loose';
+function update(dt){
+  G.time+=dt; stepFx(dt); if(G.warnT>0) G.warnT-=dt;
+  if(G.phase==='ready'){
+    for(const p of G.p) turn(p,dt);
+    holdBall(G.p[G.ball.holder],dt); if((G.t-=dt)<=0) G.phase='play';
+  } else if(G.phase==='dead'||G.phase==='over') stepDead(dt);
+  else {
+    stepClocks(dt);
+    if(isLive()){
+      for(let i=0;i<2;i++) if(G.ai[i]) think(i,dt);
+      for(let i=0;i<2&&isLive();i++) stepPlayer(G.p[i],G.inp[i],dt);
+    }
+    if(isLive()){
+      collide();
+      if(G.phase==='play') stepPlay(dt); else if(G.phase==='shot') stepShot(dt); else stepLoose(dt);
+    }
+  }
+  { const C=G.p[G.zp].celeb, on=C&&C.t>0&&!calm?1:0; G.zoom+=(on-G.zoom)*Math.min(1,dt*(on?5:9)); }   // kamera priđe tokom proslave
+  for(const p of G.p) blendPose(p,dt);
+  for(const i of G.inp){ i.aP=false; i.bP=false; }
+}
+function stepClocks(dt){
+  const h=G.ball.holder, p=h>=0?G.p[h]:null;
+  if(!G.ot && !G.timeUp){
+    G.game=Math.max(0,G.game-dt);
+    if(G.game<=0){ if(G.phase==='shot'||(p&&p.dunk)) G.timeUp=true; else return timeOver(); }   // lopta u vazduhu se računa
+  }
+  if(G.phase==='shot') return;
+  G.clock=Math.max(0,G.clock-dt);                        // teče i dok je lopta slobodna
+  const sec=Math.ceil(G.clock); if(sec<=3&&sec>0&&sec!==G.lastTick) sfx.tick(); G.lastTick=sec;
+  if(G.clock<=0 && !(p&&(p.charge>=0||p.dunk))) turnover('shotClock');
+}
+function stepPlay(dt){
+  const p=G.p[G.ball.holder]; holdBall(p,dt);
+  if(G.mustClear && beyondArc(p)){ G.mustClear=false; if(p.side===0) G.hint.clear=true; sfx.clear(); floatText(p.x,2.3,p.z,say('cleared'),TEAM[p.side],30); }
+}
+function stepDead(dt){
+  flyBall(dt);
+  const over=G.phase==='over'; if(!over) G.t-=dt;
+  if(!over && G.inp[0].aP && G.t<G.t0-.5) G.t=Math.min(G.t,G.t0-G.hold);   // dodir na dugme preskače proslavu
+  for(const p of G.p){
+    for(const k of ['stun','follow','slam','landed','stealAnim']) p[k]=Math.max(0,p[k]-dt);
+    if(p.celeb && (over||G.t>G.t0-G.hold)){              // proslava: okrene se ka nama
+      const C=p.celeb; p.vx*=.9; p.vz*=.9; p.follow=0;
+      if(p.h<=0){ if(C.t===0) sfx.flex(); C.t+=dt; p.slam=0; p.face=Math.PI; if(C.type==='strut'&&C.t<2.3){ p.vz=p.z<9.5?.75:0; p.vx=Math.sin(C.t*3.2)*.8; } }
+      moveBody(p,dt); continue;
+    }
+    p.celeb=null;
+    if(over){ p.vx*=.93; p.vz*=.93; if(p.mood==='happy'&&p.h<=0){ p.vh=3; p.h=.001; } if(p.h<=0) p.face=Math.PI; }
+    else if(G.t<G.t0-G.hold){                                // posle kratkog slavlja trče na svoja mesta
+      const s=spot(p.side,G.next), dx=s.x-p.x, dz=s.z-p.z, d=Math.hypot(dx,dz), v=Math.min(9,d/Math.max(.08,G.t)*1.3);
+      p.mood=''; if(d>.06){ p.vx=dx/d*v; p.vz=dz/d*v; p.face=d>.5?angleTo(dx,dz):p.side===G.next?0:Math.PI; } else { p.vx=p.vz=0; p.face=p.side===G.next?0:Math.PI; }
+    } else { p.vx*=.94; p.vz*=.94; }
+    moveBody(p,dt);
+  }
+  if(over){ if((G.endT-=dt)<=0) finishMatch(); return; }
+  if(G.t<.45){
+    const p=G.p[G.next], k=clamp(dt/Math.max(G.t,dt),0,1), [x,h,z]=local(p,.38,.84,.2), b=G.ball;
+    b.x=lerp(b.x,x,k); b.h=lerp(b.h,h,k); b.z=lerp(b.z,z,k); b.vx=b.vh=b.vz=0;
+  }
+  if(G.t<=0) checkBall(G.next);
+}
+
+/* =====================================================================
+   5. RAČUNARSKI PROTIVNIK
+   Odlučuje na svakih "react" sekundi, pa kasni i greši kao čovek.
+   ===================================================================== */
+function think(i,dt){
+  const A=G.ai[i], D=A.d, p=G.p[i], o=G.p[other(i)], inp=G.inp[i], h=G.ball.holder;
+  A.tick-=dt; const now=A.tick<=0; if(now) A.tick=D.react*rand(.7,1.3);
+  if(h!==i) A.plan=null;
+  if(G.phase==='play'&&h===i){ attack(A,D,p,o,inp,now); keepIn(A,D,p,inp); }
+  else if(G.phase==='play') defend(A,D,p,o,inp,now,dt);
+  else rebound(A,D,p,inp,now,dt);
+}
+function keepIn(A,D,p,inp){                    // ne gazi liniju, ali u prolazu ume da pogreši, na lakom češće
+  const stop=v=>A.care===false?.6:.35+v*v/55;          // koliko mu treba da ukoči pri ovoj brzini
+  if(Math.abs(p.x)>HALF_W-stop(p.vx) && inp.mx*p.x>0) inp.mx=A.mx=0;
+  if((p.z<.3+stop(p.vz)&&inp.mz<0)||(p.z>LEN-stop(p.vz)&&inp.mz>0)) inp.mz=A.mz=0;
+  if(inp.bP){ A.care=Math.random()<D.line; if(A.care&&(Math.abs(p.x)>HALF_W-1.2||p.z>LEN-1.2||p.z<1)) inp.bP=false; }   // da li u ovom prodoru pazi gde je linija
+  if(p.burst>0&&A.care&&outside(p.x+p.bx*1.6,p.z+p.bz*1.6)) p.burst=0;
+}
+function steer(A,inp,dx,dz){ const n=Math.hypot(dx,dz)||1; A.mx=dx/n; A.mz=dz/n; inp.mx=A.mx; inp.mz=A.mz; }
+function goTo(p,inp,x,z,near){ const dx=x-p.x, dz=z-p.z, d=Math.hypot(dx,dz); if(d<near){ inp.mx=inp.mz=0; } else { const k=Math.min(1,d/.5)/d; inp.mx=dx*k; inp.mz=dz*k; } }
+function attack(A,D,p,o,inp,now){
+  if(p.charge>=0){ inp.mx=inp.mz=0; inp.a=p.charge<A.hold; return; }
+  inp.a=false; if(!now){ inp.mx=A.mx; inp.mz=A.mz; return; }
+  const [tx,tz]=toHoop(p), d=hoopDist(p), g=gapOf(p,o), ahead=((o.x-p.x)*tx+(o.z-p.z)*tz)/(g||1);
+  const guarded=g<1.75&&ahead>.25&&o.stun<=0, far=beyondArc(p);
+  if(G.mustClear){                                       // iznesi loptu iza linije, dalje od protivnika
+    const a=Math.atan2(p.x,p.z-HZ), want=clamp(a+(o.x>p.x?-.35:.35),-1.1,1.1);
+    if(g<1.3 && p.energy>=DASH_COST+30 && Math.random()<.12) inp.bP=true;
+    return steer(A,inp,HX+Math.sin(want)*7.5-p.x,HZ+Math.cos(want)*7.5-p.z);
+  }
+  if(A.plan===null){ A.plan=Math.random()<[0,.04,.07,.24,.38,.55][p.st.rng]?'far':'drive'; A.lane=Math.random()<.5?-1:1; }
+  const shoot=()=>{ inp.aP=true; inp.a=true; A.hold=clamp(SWEET+gauss()*D.timing,.32,1); A.mx=A.mz=inp.mx=inp.mz=0; };
+  const drive=w=>steer(A,inp,tx-tz*A.lane*w,tz+tx*A.lane*w);
+  if(d<dunkRange(p)*.95){ inp.aP=true; return drive(0); }
+  if(G.clock<2&&d<9.5||(G.game<1.2&&!G.ot)) return shoot();
+  if(A.plan==='far'){
+    if(far&&d<8.1&&(!guarded||Math.random()<.3)) return shoot();
+    if(!far) return steer(A,inp,-tx-tz*A.lane,-tz+tx*A.lane);
+    if(guarded&&p.energy>=DASH_COST&&Math.random()<D.dribble*.6){ inp.bP=true; A.plan='drive'; return; }
+    if(Math.random()<.12) A.plan='drive';
+    return d>7.7 ? drive(.7) : steer(A,inp,-tz*A.lane,tx*A.lane);
+  }
+  if(!guarded&&!far&&d>2.6&&d<5.5&&Math.random()<.2) return shoot();
+  if(guarded){
+    const r=Math.random();
+    if(p.energy>=DASH_COST&&r<D.dribble){ inp.bP=true; return drive(.4); }
+    if(r<D.dribble+.12&&d<6.2) return shoot();
+    if(r>.86) A.lane*=-1;
+    return drive(1.5);
+  }
+  drive(ahead>.2&&g<3?.45:0);
+}
+function defend(A,D,p,o,inp,now,dt){
+  const [tx,tz]=toHoop(o), d=hoopDist(o), g=gapOf(p,o); inp.a=false;
+  if(now){ const room=Math.min(d-.4, d>8.6?1.6:rand(.95,1.3)); A.tx=o.x+tx*room-tz*o.hand*.18; A.tz=o.z+tz*room+tx*o.hand*.18; }
+  goTo(p,inp,A.tx,A.tz,.12);
+  if(o.charge>=0){ if(!A.saw){ A.saw=true; A.jumpIn=Math.random()<D.block?D.react+rand(.08,.3):-1; } }
+  else if(o.dunk){ if(!A.sawDunk){ A.sawDunk=true; A.jumpIn=Math.random()<D.block?D.react*.5+.01:-1; } }
+  else { A.saw=A.sawDunk=false; A.jumpIn=-1; }
+  if(A.jumpIn>0&&(A.jumpIn-=dt)<=0&&g<2) inp.aP=true;
+  if(g<1.35&&p.stealCd<=0&&o.charge<0&&Math.random()<D.steal*(.4+.2*p.st.stl)*dt) inp.bP=true;
+}
+function rebound(A,D,p,inp,now,dt){
+  const b=G.ball; inp.a=false;
+  if(G.phase==='shot'){
+    if(p.follow>.25||(G.shot.by!==p.side&&G.shot.t<.25)){ inp.mx=inp.mz=0; return; }
+    if(now){ A.tx=HX+rand(-1,1)+(G.shot.by===p.side?.5:-.5); A.tz=HZ+rand(1.2,2.3); }
+    return goTo(p,inp,A.tx,A.tz,.15);
+  }
+  if(!A.rolled){ A.rolled=true; A.ex=gauss()*D.react*.9; A.ez=gauss()*D.react*.9; }
+  if(now){
+    let t=.18; const top=b.h+Math.max(0,b.vh)*b.vh/(2*GRAV_B);
+    if(top>2.3) t=(b.vh+Math.sqrt(Math.max(0,b.vh*b.vh+2*GRAV_B*(b.h-1.9))))/GRAV_B; else A.ex=A.ez=0;
+    A.tx=b.x+b.vx*t+A.ex; A.tz=b.z+b.vz*t+A.ez;
+  }
+  const tj=.28, fx=b.x+b.vx*tj, fz=b.z+b.vz*tj, fh=b.h+b.vh*tj-.5*GRAV_B*tj*tj, top=REACH+jumpSpeed(p)*tj-.5*GRAV_P*tj*tj;
+  if(p.h<=0&&Math.hypot(fx-p.x-p.vx*tj,fz-p.z-p.vz*tj)<.55&&fh<top&&fh>REACH-.25&&Math.random()<dt/(D.react*.35)) inp.aP=true;
+  goTo(p,inp,A.tx,A.tz,.08);
+}
+
+/* =====================================================================
+   6. EFEKTI
+   ===================================================================== */
+function floatText(x,h,z,txt,col,size){ G.texts.push({x,h,z,txt,col,size,t:0}); }
+function banner(txt,sub,col){ G.banner={txt:txt.toUpperCase(),sub,col,t:0,T:G.p.some(p=>p.celeb)?2.5:1.6}; }
+function burst(x,h,z,col,n){ for(let i=0;i<n;i++) G.fx.push({x,h,z,vx:rand(-2.6,2.6),vz:rand(-.5,1.5),vh:rand(-.5,3.6),t:0,T:rand(.4,.8),r:rand(.04,.09),col,g:8}); }
+function dust(x,z,dir,n){ for(let i=0;i<n;i++) G.fx.push({x:x+rand(-.18,.18),h:rand(.02,.1),z:z+rand(-.1,.1),vx:dir*rand(.4,1.8)+rand(-.5,.5),vz:rand(-.3,.5),vh:rand(.1,.8),t:0,T:rand(.25,.5),r:rand(.05,.1),col:'rgba(251,238,211,.5)',g:.8}); }
+function stepFx(dt){
+  for(const f of G.fx){ f.t+=dt; f.vh-=f.g*dt; f.x+=f.vx*dt; f.z+=f.vz*dt; f.h=Math.max(.02,f.h+f.vh*dt); }
+  G.fx=G.fx.filter(f=>f.t<f.T);
+  for(const t of G.texts) t.t+=dt; G.texts=G.texts.filter(t=>t.t<1.1);
+  if(G.banner&&(G.banner.t+=dt)>G.banner.T) G.banner=null;
+  G.net=Math.max(0,G.net-dt*1.6); G.shake=Math.max(0,G.shake-dt*30); G.hype=Math.max(0,G.hype-dt*.45);
+}
+
+/* =====================================================================
+   7. ZVUK: pravi se iz koda, bez fajlova
+   ===================================================================== */
+let AC=null, bus=null, noiseBuf=null;
+function buzz(ms){ if(!muted && G && !G.demo && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
+function wakeAudio(){
+  try{
+    if(!AC){
+      AC=new (window.AudioContext||window.webkitAudioContext)();
+      bus=AC.createGain(); bus.gain.value=.5; bus.connect(AC.destination);
+      noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
+      const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    }
+    if(AC.state!=='running') AC.resume();
+  }catch(e){ AC=null; }
+}
+const silent = () => muted||!AC||!G||G.demo||screenName==='pause';
+function tone(f,dur,type,vol,to,delay){
+  if(silent()) return;
+  const t=AC.currentTime+(delay||0), o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t); if(to) o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t+dur+.02);
+}
+function hiss(dur,type,f,q,vol,attack){
+  if(silent()) return;
+  const t=AC.currentTime, n=AC.createBufferSource(), fl=AC.createBiquadFilter(), g=AC.createGain();
+  n.buffer=noiseBuf; n.loop=true; fl.type=type; fl.frequency.value=f; fl.Q.value=q;
+  g.gain.setValueAtTime(.001,t); g.gain.linearRampToValueAtTime(vol,t+(attack||.005)); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  n.connect(fl); fl.connect(g); g.connect(bus); n.start(t,Math.random()); n.stop(t+dur+.02);
+}
+const sfx={
+  bounce(){ tone(150,.1,'sine',.5,62); },
+  throwBall(){ hiss(.16,'bandpass',900,1,.16); },
+  rim(){ tone(620,.24,'triangle',.4,560); tone(1490,.18,'sine',.2); },
+  board(){ tone(170,.12,'triangle',.4,120); },
+  flex(){ tone(120,.28,'sawtooth',.2,74); tone(180,.2,'square',.07,120,.1); },
+  clear(){ tone(660,.08,'square',.09); tone(990,.1,'square',.09,0,.08); },
+  swish(){ hiss(.34,'highpass',2600,.6,.42,.04); },
+  dunk(){ tone(95,.35,'sine',.95,38); tone(520,.3,'triangle',.3,430); },
+  block(){ tone(210,.14,'square',.26,80); hiss(.1,'lowpass',900,1,.5); },
+  steal(){ tone(520,.09,'square',.13,780); tone(860,.1,'square',.11,1040,.07); },
+  miss(){ hiss(.12,'bandpass',600,1.2,.16); },
+  dash(){ hiss(.24,'bandpass',1500,.8,.32,.03); },
+  jump(){ tone(230,.13,'sine',.18,430); },
+  tick(){ tone(990,.06,'square',.13); },
+  whistle(){ for(let i=0;i<6;i++) tone(i%2?2350:2200,.06,'square',.07,0,i*.045); },
+  buzzer(){ tone(185,.85,'sawtooth',.34,178); },
+  cheer(){ hiss(1.5,'bandpass',950,.7,.34,.22); }
+};
+
+/* =====================================================================
+   8. CRTANJE: kamera, teren i okolina
+   Kamera stoji iza igrača i gleda u koš.
+   ===================================================================== */
+const cv=$('c'), ctx=cv.getContext('2d');
+const bg=document.createElement('canvas');
+const V={w:1280,h:720,s:1,dpr:1,ox:640,oy:0,safe:0};
+let quality=1;                       // spušta se sama ako telefon ne stiže
+const CAM={z:27, h:6.2, f:1782, top:-6};
+const font = px => '900 '+px+'px XB, sans-serif-condensed, "Arial Narrow", sans-serif';
+function P(x,h,z){ const s=CAM.f/(CAM.z-z); return [x*s, CAM.top+(CAM.h-h)*s, s]; }   // teren -> ekran i veličina
+
+function resize(){
+  const w=innerWidth, h=innerHeight;
+  V.dpr=Math.max(1,Math.min(2,devicePixelRatio||1)*quality); V.s=Math.min(h/720,w/1280);
+  V.w=w/V.s; V.h=h/V.s; V.ox=V.w/2; V.oy=(V.h-720)*.6;
+  V.safe=(parseFloat(getComputedStyle($('hud')).getPropertyValue('padding-left'))||0)/V.s;
+  cv.width=bg.width=Math.round(w*V.dpr); cv.height=bg.height=Math.round(h*V.dpr);
+  paintBackground();
+}
+function toWorld(g,sx,sy){ const k=V.s*V.dpr; g.setTransform(k,0,0,k,(V.ox+(sx||0))*k,(V.oy+(sy||0))*k); }
+function rr(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function oval(g,x,y,rx,ry,fill,stroke,lw){
+  g.beginPath(); g.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,7); if(fill){g.fillStyle=fill;g.fill();} if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||4;g.stroke();}
+}
+function seeded(n){ return ()=>(n=(n*16807)%2147483647)/2147483647; }
+function poly(g,pts,fill,stroke,lw,open){
+  g.beginPath(); pts.forEach((q,i)=>{ const a=P(q[0],0,q[1]); i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]); }); if(!open) g.closePath();
+  if(fill){ g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=stroke; g.lineWidth=lw; g.lineJoin='round'; g.stroke(); }
+}
+const ring=(r,a0,a1,cz)=>{ const a=[]; for(let i=0;i<=48;i++){ const t=lerp(a0,a1,i/48); a.push([Math.sin(t)*r,cz+Math.cos(t)*r]); } return a; };
+const ARC_LINE=[[-CORNER_X,0],...ring(ARC,-Math.asin(CORNER_X/ARC),Math.asin(CORNER_X/ARC),HZ),[CORNER_X,0]];
+const FAR=P(0,0,-1.3)[1];            // gde se pod spaja sa zidom
+
+function paintBackground(){
+  const g=bg.getContext('2d'), r=seeded(77), L=-V.w/2-20, W=V.w+40, T=-V.oy-10;
+  toWorld(g);
+  const sky=g.createLinearGradient(0,-10,0,310);
+  sky.addColorStop(0,'#12343b'); sky.addColorStop(.45,'#2f7076'); sky.addColorStop(.82,'#e9a772'); sky.addColorStop(1,'#f8d9a2');
+  g.fillStyle=sky; g.fillRect(L,T,W,FAR-T+10);
+  oval(g,318,206,58,58,'#ffe9bd');
+  for(const [col,lit,step,base,vary,chance] of [['#3b7277','#f3c98b',104,150,90,.16],['#1f4850','#ffd98a',152,160,120,.34]]){
+    for(let x=-1000;x<1000;x+=step*(.82+r()*.5)){
+      const w=step*(.6+r()*.36), h=base+r()*vary-30, y=FAR-60-h;
+      g.fillStyle=col; g.fillRect(x,y,w,h+60); g.fillRect(x+w*.3,y-12,w*.24,12);
+      for(let wy=y+12;wy<FAR-80;wy+=19) for(let wx=x+8;wx<x+w-11;wx+=15) if(r()<chance){ g.fillStyle=lit; g.globalAlpha=.5+r()*.45; g.fillRect(wx,wy,7,10); }
+      g.globalAlpha=1;
+    }
+  }
+  g.strokeStyle='rgba(15,41,48,.4)'; g.lineWidth=1.4; g.beginPath();
+  for(let x=-1200;x<1200;x+=20){ g.moveTo(x,120); g.lineTo(x+200,FAR-60); g.moveTo(x+200,120); g.lineTo(x,FAR-60); } g.stroke();
+  g.fillStyle='#17383f'; for(let x=-985;x<1000;x+=179) g.fillRect(x,112,7,FAR-150); g.fillRect(L,112,W,6);
+  // zid sa grafitom
+  const wy=FAR-74; g.fillStyle='#4d747a'; g.fillRect(L,wy,W,78); g.fillStyle='#64898d'; g.fillRect(L,wy,W,8);
+  g.fillStyle='rgba(15,41,48,.18)'; for(let x=-1000;x<1000;x+=112) g.fillRect(x,wy+8,3,70);
+  g.textAlign='center'; g.font=font(58); g.lineJoin='round';
+  for(const x of [-330,330]){ g.save(); g.translate(x,FAR-10); g.rotate(-.02); g.strokeStyle='#426469'; g.lineWidth=10; g.strokeText('XBASKET',0,0); g.fillStyle='#86a19a'; g.fillText('XBASKET',0,0); g.restore(); }
+  // pod
+  g.fillStyle='#5b2c25'; g.fillRect(L,FAR,W,V.h+720);
+  const court=[[-HALF_W,0],[HALF_W,0],[HALF_W,LEN],[-HALF_W,LEN]];
+  poly(g,court,'#93432f'); poly(g,ARC_LINE,'#a94f36',CREAM,4.5,true);
+  const key=[[-2.45,0],[2.45,0],[2.45,5.8],[-2.45,5.8]]; poly(g,key,'#c9643f',CREAM,4);
+  poly(g,ring(1.8,-Math.PI/2,Math.PI/2,5.8),null,CREAM,4,true); poly(g,ring(1.35,-Math.PI/2,Math.PI/2,HZ),null,CREAM,3,true);
+  poly(g,court,null,CREAM,5);
+}
+
+const fans=(()=>{ const r=seeded(9), a=[]; for(let x=-880;x<880;x+=38+r()*34) a.push({x,k:r()*6,big:.72+r()*.26,skin:['#e2b08a','#b87c58','#8a5a40','#f0c7a4'][r()*4|0],top:['#d9694a','#e8b04a','#2f8f8a','#c9d6c8','#7a4b3a'][r()*5|0]}); return a; })();
+function drawFans(t){
+  const wy=FAR-74;
+  for(const f of fans){
+    if(Math.abs(f.x)>V.w/2+30) continue;
+    const up=Math.abs(Math.sin(t*(2+G.hype*7)+f.k))*(2+G.hype*14), y=wy-3-up, b=f.big;
+    ctx.fillStyle=f.top; rr(ctx,f.x-15*b,y-12,30*b,36,9); ctx.fill();
+    if(G.hype>.35){ ctx.strokeStyle=f.skin; ctx.lineWidth=5; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(f.x-12*b,y-4); ctx.lineTo(f.x-19*b,y-30*b); ctx.moveTo(f.x+12*b,y-4); ctx.lineTo(f.x+19*b,y-30*b); ctx.stroke(); }
+    oval(ctx,f.x,y-20*b,11*b,12*b,f.skin); ctx.fillStyle='#22333a'; ctx.beginPath(); ctx.arc(f.x,y-22*b,11.5*b,Math.PI,0); ctx.fill();
+  }
+  ctx.fillStyle='#64898d'; ctx.fillRect(-V.w/2-20,wy,V.w+40,8);
+}
+function drawHoopBack(){
+  const s=P(0,0,BOARD_Z)[2], base=P(0,0,-.75), arm=P(0,3.5,-.75), y0=P(0,4.15,BOARD_Z)[1], y1=P(0,2.88,BOARD_Z)[1], w=1.08*s;
+  ctx.fillStyle=INK; ctx.fillRect(-11,arm[1],22,base[1]-arm[1]); ctx.fillStyle='#d8502f'; ctx.fillRect(-15,P(0,1.9,-.75)[1],30,P(0,.1,-.75)[1]-P(0,1.9,-.75)[1]);
+  oval(ctx,0,base[1],26,7,'rgba(20,10,8,.4)');
+  // sat za napad iznad table
+  const low=G.clock<=3.05&&isLive();
+  rr(ctx,-35,y0-50,70,46,6); ctx.fillStyle='#0e1a20'; ctx.fill(); ctx.strokeStyle=low?'#ff5a36':'#64898d'; ctx.lineWidth=4; ctx.stroke();
+  ctx.fillStyle=low?'#ff5a36':'#ffb02e'; ctx.font=font(38); ctx.textAlign='center'; ctx.textBaseline='alphabetic'; ctx.fillText(Math.ceil(G.clock),0,y0-14);
+  rr(ctx,-w,y0,w*2,y1-y0,6); ctx.fillStyle='rgba(236,244,240,.93)'; ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=5; ctx.stroke();
+  const q=P(0,3.12,BOARD_Z)[1], q2=P(0,3.66,BOARD_Z)[1]; ctx.strokeStyle='#d8502f'; ctx.lineWidth=4; ctx.strokeRect(-.36*s,q2,.72*s,q-q2);
+  const [,y,rs]=P(0,RIM_H,HZ), R=RIM_R*rs;
+  ctx.fillStyle='#c93d1e'; ctx.fillRect(-7,y-9,14,9);
+  ctx.strokeStyle='#c93d1e'; ctx.lineWidth=5; ctx.beginPath(); ctx.ellipse(0,y,R,R*.3,0,Math.PI,0); ctx.stroke();
+}
+function drawHoopFront(){
+  const [,y,s]=P(0,RIM_H,HZ), R=RIM_R*s, n=G.net, sway=Math.sin(G.time*26)*n*6, len=34+n*11;
+  ctx.strokeStyle='rgba(255,255,255,.92)'; ctx.lineWidth=2; ctx.beginPath();
+  for(let k=0;k<=5;k++){
+    const a=-1+k*.4, top=y+Math.sqrt(1-a*a)*R*.3;
+    for(const d of [.4,-.4]){ ctx.moveTo(a*R,top); ctx.lineTo(clamp(a+d,-1,1)*R*.74+sway*.5,y+len*.5); ctx.lineTo(a*R*.52+sway,y+len); }
+  }
+  ctx.stroke();
+  ctx.strokeStyle='#ff5a36'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.beginPath(); ctx.ellipse(0,y,R,R*.3,0,0,Math.PI); ctx.stroke();
+}
+function drawBall(g,x,y,rot,r){
+  g.save(); g.translate(x,y); g.rotate(rot*.5); oval(g,0,0,r,r,'#f58220');
+  g.strokeStyle='#5a2608'; g.lineWidth=Math.max(1.4,r*.13); g.beginPath(); g.moveTo(-r,0); g.lineTo(r,0); g.moveTo(0,-r); g.lineTo(0,r);
+  g.moveTo(-r*.68,-r*.72); g.quadraticCurveTo(-r*.12,0,-r*.68,r*.72); g.moveTo(r*.68,-r*.72); g.quadraticCurveTo(r*.12,0,r*.68,r*.72); g.stroke();
+  oval(g,0,0,r,r,null,INK,Math.max(2,r*.2)); g.restore();
+}
+
+/* =====================================================================
+   9. CRTANJE: likovi
+   Lik je lutka sa zglobovima. Poza je niz: [visina kukova, nagib napred, nagib u stranu, uvrtanje,
+   desna šaka r u f, leva šaka r u f, desno stopalo r u f, levo stopalo r u f]
+   ===================================================================== */
+const neutral = () => [.85,.02,0,0, .27,.88,.1, -.27,.88,.1, .13,0,0, -.13,0,0];
+function setArm(q,right,r,u,f){ const i=right?4:7; q[i]=r; q[i+1]=u; q[i+2]=f; }
+function bend(q,c){ q[0]-=.17*c; q[1]+=.13*c; q[10]+=.1*c; q[13]-=.1*c; }
+function targetPose(p){
+  const q=neutral(), t=G.time+p.side*1.7, b=G.ball, has=b.holder===p.side, o=G.p[other(p.side)];
+  const c=Math.cos(p.yaw), s=Math.sin(p.yaw), v=Math.hypot(p.vx,p.vz), amp=clamp(v/3.6,0,1);
+  const br=(b.x-p.x)*c+(b.z-p.z)*s, bf=(b.x-p.x)*s-(b.z-p.z)*c, bu=b.h-p.h;         // lopta iz ugla igrača
+  let rate=20;
+  if(p.h>.02){ q[0]=.89; q[10]=.12; q[11]=.03; q[12]=-.12; q[13]=-.12; q[14]=.1; q[15]=-.2; }
+  else if(v>.15){                                        // trčanje, i unazad i u stranu
+    const dr=(p.vx*c+p.vz*s)/v, df=(p.vx*s-p.vz*c)/v, A=.36*amp, C=Math.cos(p.run), S=Math.sin(p.run);
+    q[10]+=dr*A*C; q[12]=df*A*C; q[11]=Math.max(0,-S)*.2*amp; q[13]-=dr*A*C; q[15]=-df*A*C; q[14]=Math.max(0,S)*.2*amp;
+    q[0]+=(Math.abs(S)*.025-.05)*amp; q[1]+=.13*amp*df; q[2]+=.07*amp*dr; q[3]=.22*amp*C*df;
+    setArm(q,true,.27,1,.1-C*.3*amp*df); setArm(q,false,-.27,1,.1+C*.3*amp*df);
+  } else q[0]+=Math.sin(t*2.4)*.008;
+  if(p.landed>0) bend(q,p.landed*4);
+
+  if(p.dunk){
+    const k=clamp(p.dunk.t/p.dunk.T,0,1); rate=45; setArm(q,true,br,bu-.12,bf-.04);
+    if(k<.3) setArm(q,false,br-.2,bu,bf); else { setArm(q,false,-.42,1.35,.2); q[2]=-.05; }
+    q[13]=-.13; q[14]=.34; q[15]=.16;
+  } else if(p.charge>=0){                                // klasičan skok-šut: čučanj, podizanje, izbačaj
+    rate=42; if(p.h<=0) bend(q,Math.sin(Math.min(1,p.charge/.44)*Math.PI)*.85);
+    const up=clamp((p.charge-.3)/.4,0,1); setArm(q,true,br+.03,bu-.1-.03*up,bf-.07*up); setArm(q,false,br-.17,bu-.02,bf-.02); q[1]-=.05*up;
+  } else if(p.cross){                                    // prednja promena: nisko, telo prati loptu
+    rate=34; bend(q,1.25); q[2]=clamp(br,-.5,.5)*.62; q[3]=-br*.6;
+    setArm(q,true,br>.04?br:.42,br>.04?Math.max(bu+.1,.5):.62,.36); setArm(q,false,br<-.04?br:-.42,br<-.04?Math.max(bu+.1,.5):.62,.36);
+  } else if(has){
+    rate=32; bend(q,p.burst>0?.75:gapOf(p,o)<2.2?.6:.3); if(p.burst>0) q[1]+=.14;
+    setArm(q,p.hand>0,br,Math.max(bu+.12,.68),bf); setArm(q,p.hand<0,-.34*p.hand,.98,.3);
+  } else if(p.follow>0){                                 // ruka ostaje ispružena posle izbačaja
+    if(p.follow>.25||p.h>0){ rate=26; setArm(q,true,.2,2.2,.3); setArm(q,false,-.2,1.86,.24); }
+  } else if(p.slam>0){ setArm(q,true,.14,1.72,.5); setArm(q,false,-.4,1.25,.2); }
+  else if(p.stun>0){ bend(q,.7); q[2]=.24*p.fell; q[1]+=.08; setArm(q,true,.6,1.25+Math.sin(t*19)*.13,.1); setArm(q,false,-.6,1.25-Math.sin(t*19)*.13,.1); }
+  else if(p.stealAnim>0){ rate=34; bend(q,.75); q[1]+=.12; setArm(q,br>0,clamp(br,-.5,.5),clamp(bu,.5,1.2),.8); }
+  else if(isLive()&&p.h>.02){ rate=30; setArm(q,true,.15,2.14,.18); setArm(q,false,-.13,2.1,.16); }
+  else if(G.phase==='play'||G.phase==='ready'){          // odbrambeni stav
+    bend(q,.85); setArm(q,true,.55,1.12+Math.sin(t*7)*.05,.26); setArm(q,false,-.55,1.12-Math.sin(t*7)*.05,.26);
+    if(o.charge>.25&&gapOf(p,o)<2) setArm(q,true,.14,1.98,.34);
+  } else if(G.phase==='loose'&&b.h<1.1&&Math.hypot(br,bf)<1.1){ bend(q,1); setArm(q,true,br+.12,Math.max(.25,bu),bf*.8); setArm(q,false,br-.12,Math.max(.25,bu),bf*.8); }
+  if(p.mood==='happy'&&!p.slam){ setArm(q,true,.33,1.98+Math.sin(t*13)*.1,.05); setArm(q,false,-.33,1.98-Math.sin(t*13)*.1,.05); }
+  if(p.mood==='sad'){ q[1]+=.12; setArm(q,true,.2,.76,.12); setArm(q,false,-.2,.76,.12); }
+  if(p.celeb&&p.celeb.t>0){ rate=15; celebrate(p.celeb,q,p.c.k,p.c.fat); }
+  p.rate=rate; return q;
+}
+function celebrate(C,q,k,fat){
+  const T=C.t, a=C.arm, w=Math.sin(T*6.4); q[10]=.2; q[12]=0; q[13]=-.2; q[15]=0; q[11]=q[14]=0; q[2]=0; q[3]=0; q[1]=.02;
+  if(C.type==='three'){                                  // tri prsta uvis, prvo jedna pa obe ruke
+    q[0]=.86-Math.abs(Math.sin(T*5))*.035; setArm(q,a>0,.4*a,1.93+Math.sin(T*8)*.035,.16);
+    if(T>1.15) setArm(q,a<0,-.4*a,1.93-Math.sin(T*8)*.035,.16); else setArm(q,a<0,-.33*a,.98,.12);
+  } else if(C.type==='biceps'){                          // jedna ruka u flex, druga na kuku, pa obe
+    bend(q,.3); const pump=Math.sin(T*9)*.03, w=.215*Math.sqrt(fat)*k, y=(q[0]+.53)*k, two=T>1.25;
+    const flex=d=>setArm(q,d>0,d*(w+.27*k-pump*.4),y+.33*k+pump,.06);
+    flex(a); if(two) flex(-a); else setArm(q,a<0,-a*(w+.03),q[0]*k+.08,.1);
+    q[2]=two?0:-.07*a; q[10]=.24; q[13]=-.24;
+  } else {                                               // raširene spuštene ruke, teška gegava šetnja
+    bend(q,.8); q[10]=.3; q[13]=-.3; q[1]=.12; q[2]=w*.15; q[3]=w*.18; q[11]=Math.max(0,-w)*.17; q[14]=Math.max(0,w)*.17;
+    setArm(q,true,.6,.74-w*.05,.16+w*.14); setArm(q,false,-.6,.74+w*.05,.16-w*.14);
+  }
+}
+function blendPose(p,dt){ const q=targetPose(p); if(!p.pose){ p.pose=q; return; } const k=1-Math.exp(-dt*p.rate); for(let i=0;i<16;i++) p.pose[i]+=(q[i]-p.pose[i])*k; }
+function joint(a,b,l,pr,pu,pf){                          // lakat ili koleno između dve tačke
+  const r=b[0]-a[0], u=b[1]-a[1], f=b[2]-a[2], L=r*r+u*u+f*f||.001, m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2], h2=l*l-L/4;
+  if(h2<=0) return m;
+  const k=(pr*r+pu*u+pf*f)/L, x=pr-r*k, y=pu-u*k, z=pf-f*k, h=Math.sqrt(h2)/(Math.hypot(x,y,z)||1);
+  return [m[0]+x*h,m[1]+y*h,m[2]+z*h];
+}
+// X pretvara tačku lika (r,u,f) u ekran; extra je lopta u rukama
+function puppet(g,c,A,X,yaw,acc,mood,blink,extra,show){
+  const cy=Math.cos(yaw), sy=Math.sin(yaw), k=c.k, fat=c.fat, near=q=>q[0]*sy-q[2]*cy, parts=[];
+  const hip=A[0]*k, chest=[A[2],hip+.53*k,A[1]], head=[A[2]*1.35,hip+.85*k,A[1]*1.3+.02], S=X(0,hip,0)[2], ink=Math.max(3,.055*S);
+  const line=(pts,w,col,edge)=>{
+    const q=pts.map(a=>X(a[0],a[1],a[2])); g.lineCap=g.lineJoin='round';
+    for(const e of edge?[1,0]:[0]){ g.strokeStyle=e?INK:col; g.lineWidth=w*S+(e?ink:0); g.beginPath(); q.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1])); g.stroke(); }
+  };
+  for(const d of [1,-1]){
+    const i=d>0?4:7, j=d>0?10:13, hand=[A[i],A[i+1],A[i+2]], w=.215*Math.sqrt(fat)*k;
+    const sh=[chest[0]+d*w*Math.cos(A[3]),chest[1]-.02,chest[2]+d*w*Math.sin(A[3])], high=hand[1]>sh[1]+.05;
+    const act=show?show(d):'', el=act==='flex'?joint(sh,hand,.345*k,d,-.35,0):act==='wide'?joint(sh,hand,.345*k,d,.2,-.1):high?joint(sh,hand,.345*k,d*.5,-.1,.9):joint(sh,hand,.345*k,d*.75,-.45,-.6);
+    parts.push([(near(el)+near(hand))/2+.01,()=>{
+      const E=X(...el), M=X(...hand), B=X(lerp(sh[0],el[0],.55),lerp(sh[1],el[1],.55)+(act==='flex'?.05:.01),lerp(sh[2],el[2],.55)), big=act==='flex'||act==='wide';
+      const puls=.5+.5*Math.sin(G.time*9), R=(act==='flex'?.112+.03*puls:.092+.026*puls)*S;
+      if(big) oval(g,B[0],B[1],R+ink*.5,R*.92+ink*.5,INK);
+      if(c.bird){                                        // letna pera vise niz podlakticu
+        const dx=M[0]-E[0], dy=M[1]-E[1], out=Math.sign(M[0]-X(...chest)[0])||1;
+        for(let i=0;i<5;i++){ const u=i/4.4; leaf(g,E[0]+dx*u,E[1]+dy*u,out*(.05+.02*i)*S+dx*.2,(.2-.012*i)*S,.05*S,i%2?'#28584f':c.skin,ink*.55); }
+      }
+      line([sh,el,hand],big?.128:.108,c.skin,true); line([hand,hand],big?.19:.15,c.skin,true); line([hand,hand],big?.17:.13,c.skin);
+      if(big){                                           // nabrekao mišić sa odsjajem
+        oval(g,B[0],B[1],R,R*.92,c.skin); g.strokeStyle='rgba(255,255,255,.6)'; g.lineWidth=.022*S; g.lineCap='round'; g.beginPath(); g.arc(B[0],B[1],R*.6,Math.PI*1.1,Math.PI*1.6); g.stroke();
+        g.strokeStyle='rgba(22,32,42,.55)'; g.beginPath(); g.arc(B[0],B[1],R*.72,Math.PI*.15,Math.PI*.6); g.stroke();
+        if(act==='flex') rays(g,B[0],B[1],R*1.45,.09*S,7,puls);
+      }
+      if(act==='three'){
+        const base=-Math.PI/2+Math.sign(M[0]-E[0]||1)*.12;
+        const list=[-.42,0,.42], w=.062*S, len=.25*S; g.lineCap='round';
+        for(const [col,lw] of [[INK,w+ink],[c.skin,w]]){ g.strokeStyle=col; g.lineWidth=lw; g.beginPath(); for(const f of list){ g.moveTo(M[0]+Math.cos(base+f)*.04*S,M[1]+Math.sin(base+f)*.04*S); g.lineTo(M[0]+Math.cos(base+f)*len,M[1]+Math.sin(base+f)*len); } g.stroke(); }
+        {                                                // palac preklopljen preko malog prsta
+          oval(g,M[0],M[1],.095*S,.09*S,c.skin,INK,ink*.7); g.strokeStyle=INK; g.lineWidth=.02*S; g.beginPath(); g.moveTo(M[0]-.055*S,M[1]+.02*S); g.quadraticCurveTo(M[0],M[1]-.02*S,M[0]+.05*S,M[1]+.025*S); g.stroke();
+          rays(g,M[0],M[1]-.1*S,.27*S,.1*S,9,puls);
+        }
+      }
+    }]);
+    const hj=[d*.105*Math.sqrt(fat),hip-.02,0], an=[A[j],A[j+1]+.09,A[j+2]-.02], kn=joint(hj,an,.43*k,d*.22,0,1);
+    parts.push([(near(kn)+near(an))/2-.01,()=>{
+      line([hj,kn,an],.125,c.leg,true); if(c.bird){                 // stopalo sa tri prsta i kožicom
+        const h=X(an[0],an[1]-.05,an[2]-.03), T=[-.13,.01,.14].map((o,n)=>X(an[0]+d*.02+o,an[1]-.07,an[2]+(n===1?.27:.22)));
+        const web=()=>{ g.beginPath(); g.moveTo(h[0]-.03*S,h[1]); g.lineTo(T[0][0],T[0][1]); g.quadraticCurveTo((T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2-.02*S,T[1][0],T[1][1]); g.quadraticCurveTo((T[2][0]+T[1][0])/2,(T[2][1]+T[1][1])/2-.02*S,T[2][0],T[2][1]); g.lineTo(h[0]+.03*S,h[1]); g.closePath(); };
+        g.lineJoin=g.lineCap='round'; web(); g.strokeStyle=INK; g.lineWidth=.05*S+ink; g.stroke(); web(); g.fillStyle=g.strokeStyle='#7d7063'; g.lineWidth=.05*S; g.stroke(); g.fill();
+        g.strokeStyle=c.shoe; g.lineWidth=.036*S; g.beginPath(); for(const q of T){ g.moveTo(h[0],h[1]); g.lineTo(q[0],q[1]); } g.stroke();
+      } else line([[an[0],an[1]-.03,an[2]-.05],[an[0]+d*.02,an[1]-.045,an[2]+.17]],.115,c.shoe,true);
+      line([hj,[lerp(hj[0],kn[0],.82),lerp(hj[1],kn[1],.82),lerp(hj[2],kn[2],.82)]],.2*Math.sqrt(fat),c.shorts,true);
+    }]);
+  }
+  parts.push([near(chest)*.5,()=>{
+    line([[-.09*fat,hip-.01,0],[.09*fat,hip-.01,0]],.2,c.shorts,true); line([chest,[lerp(chest[0],head[0],.6),lerp(chest[1],head[1],.6),lerp(chest[2],head[2],.6)]],.12,c.neck||c.skin,true);
+    const a=X(...chest), b=X(A[2]*.2,hip,A[1]*.1), w1=Math.hypot(.225*cy,.15*sy)*fat*S, w2=Math.hypot(.18*cy,.145*sy)*fat*S;
+    g.beginPath(); g.moveTo(a[0]-w1*.5,a[1]-.085*S); g.quadraticCurveTo(a[0]-w1,a[1]-.07*S,a[0]-w1,a[1]+.08*S); g.lineTo(b[0]-w2,b[1]); g.quadraticCurveTo(b[0],b[1]+.07*S,b[0]+w2,b[1]);
+    g.lineTo(a[0]+w1,a[1]+.08*S); g.quadraticCurveTo(a[0]+w1,a[1]-.07*S,a[0]+w1*.5,a[1]-.085*S); g.quadraticCurveTo(a[0],a[1]+.02*S,a[0]-w1*.5,a[1]-.085*S); g.closePath();
+    g.fillStyle=acc; g.fill(); g.strokeStyle=INK; g.lineWidth=ink*.8; g.stroke();
+    if(Math.abs(cy)>.2){                                 // broj na grudima ili na leđima
+      const m=[lerp(a[0],b[0],.45)-Math.sign(cy)*.14*sy*fat*S,lerp(a[1],b[1],.48)];
+      g.save(); g.clip(); g.translate(m[0],m[1]); g.scale(Math.abs(cy),1); g.fillStyle=c.numCol||INK; g.font=font(.29*S); g.textAlign='center'; g.textBaseline='middle'; g.fillText(c.num,0,0); g.restore();
+    }
+  }]);
+  if(c.bird){ const q=[0,hip-.05,-.17*fat]; parts.push([near(q),()=>{ const a=X(...q), e=X(0,hip+.02,-.42*fat); for(const o of [-1,1,0]) leaf(g,a[0]+o*.05*S*cy,a[1],(e[0]-a[0])+o*.11*S*cy,(e[1]-a[1])*.7-.05*S,.07*S,o?'#28584f':c.skin,ink*.6); }]); }
+  if(c.tail){ const q=[0,hip+.04,-.19*fat]; parts.push([near(q),()=>{ const a=X(...q); oval(g,a[0],a[1],.1*S,.1*S,c.tail,INK,ink*.7); }]); }
+  parts.push([Math.max(near(head),near(chest)*.5)+.04,()=>{ const a=X(...head); c.head(g,{x:a[0],y:a[1],s:S*k*1.26,yaw,mood,blink,acc,ink:ink*.8}); }]);
+  if(extra) parts.push(extra);
+  parts.sort((a,b)=>a[0]-b[0]); for(const q of parts) q[1]();
+}
+function rays(g,x,y,r,len,n,k){ g.strokeStyle='#ffe27a'; g.lineWidth=len*.32; g.lineCap='round'; g.beginPath(); for(let i=0;i<n;i++){ const a=-Math.PI/2+(i-(n-1)/2)*.42; g.moveTo(x+Math.cos(a)*(r+len*k*.5),y+Math.sin(a)*(r+len*k*.5)); g.lineTo(x+Math.cos(a)*(r+len*(.6+k*.7)),y+Math.sin(a)*(r+len*(.6+k*.7))); } g.stroke(); }
+/* ---- glave: tačka na glavi se zadaje uglom od nosa (a) i visinom (e); z>0 znači okrenuta ka nama ---- */
+function on(H,a,e,k){ const t=a+H.yaw, c=Math.cos(e), z=-Math.cos(t)*c, R=.2*H.s*(k||1); return {x:H.x+Math.sin(t)*c*R, y:H.y-Math.sin(e)*R+z*.05*H.s, z}; }
+function eyes(g,H,a,e,r){
+  for(const d of [-1,1]){
+    const q=on(H,a*d,e), s=H.s, w=clamp(q.z*1.25,.3,1)*r*s, h=r*s*1.12; if(q.z<.12) continue;
+    g.strokeStyle=INK; g.lineWidth=Math.max(1.6,.026*s); g.lineCap='round';
+    if(H.mood==='dizzy'){ g.beginPath(); g.moveTo(q.x-w*.7,q.y-h*.6); g.lineTo(q.x+w*.7,q.y+h*.6); g.moveTo(q.x+w*.7,q.y-h*.6); g.lineTo(q.x-w*.7,q.y+h*.6); g.stroke(); }
+    else if(H.blink||H.mood==='happy'){ g.beginPath(); if(H.blink){ g.moveTo(q.x-w,q.y); g.lineTo(q.x+w,q.y); } else g.arc(q.x,q.y+h*.35,w*.85,Math.PI*1.1,Math.PI*1.9); g.stroke(); }
+    else { oval(g,q.x,q.y,w,h,'#fff',INK,Math.max(1.5,.022*s)); oval(g,q.x+Math.sin(H.yaw)*w*.4,q.y+(H.mood==='sad'?h*.3:h*.05),w*.52,h*.56,INK); }
+  }
+}
+function brows(g,H,a,e,col){ for(const d of [-1,1]){ const q=on(H,a*d,e); if(q.z<.12) continue; const w=.055*H.s*clamp(q.z*1.2,.3,1), t=H.mood==='sad'?-d:d*.4; g.strokeStyle=col; g.lineWidth=.03*H.s; g.lineCap='round'; g.beginPath(); g.moveTo(q.x-w,q.y-t*.012*H.s); g.lineTo(q.x+w,q.y+t*.012*H.s); g.stroke(); } }
+function smile(g,H,e,w,col){
+  const q=on(H,0,e); if(q.z<.2) return; const r=w*H.s*clamp(q.z*1.2,.3,1); g.strokeStyle=col||INK; g.lineWidth=.024*H.s; g.lineCap='round'; g.beginPath();
+  if(H.mood==='sad'||H.mood==='dizzy') g.ellipse(q.x,q.y+.03*H.s,r,.03*H.s,0,Math.PI*1.1,Math.PI*1.9);
+  else if(H.mood==='happy'){ g.ellipse(q.x,q.y-.01*H.s,r,.055*H.s,0,0,Math.PI); g.closePath(); g.fillStyle='#7d2626'; g.fill(); }
+  else g.ellipse(q.x,q.y-.02*H.s,r,.035*H.s,0,Math.PI*.12,Math.PI*.88); g.stroke();
+}
+const both=(H,a,e,k,back,f)=>{ for(const d of [-1,1]){ const q=on(H,a*d,e,k); if((q.z<0)===back) f(q,d); } };
+
+/* zečja glava kao kod pravog zeca: oči sa strane, bela njuška, brkovi, lisnate uši */
+function leaf(g,x,y,dx,dy,w,col,edge){
+  const n=Math.hypot(dx,dy)||1, px=-dy/n*w, py=dx/n*w; g.beginPath(); g.moveTo(x-px*.45,y-py*.45);
+  g.bezierCurveTo(x+dx*.3-px*1.25,y+dy*.3-py*1.25,x+dx*.8-px*1.05,y+dy*.8-py*1.05,x+dx,y+dy);
+  g.bezierCurveTo(x+dx*.8+px*1.05,y+dy*.8+py*1.05,x+dx*.3+px*1.25,y+dy*.3+py*1.25,x+px*.45,y+py*.45); g.closePath();
+  g.fillStyle=col; g.fill(); if(edge){ g.strokeStyle=INK; g.lineWidth=edge; g.lineJoin='round'; g.stroke(); }
+}
+function headRabbit(g,H,C,D,flop,band){
+  const s=H.s, W='#fbf8f3', fr=-Math.cos(H.yaw), sd=Math.sin(H.yaw), inner=fr>.05;
+  const ear=(q,d)=>{
+    const o=clamp((q.x-H.x)/(.12*s),-1,1), y=q.y+.05*s;
+    if(flop&&d<0){                                       // klempavo uvo: krene uvis pa se presavije
+      const kx=q.x+o*.05*s, ky=y-.2*s, side=o||1; leaf(g,q.x,y+.02*s,kx-q.x,ky-y-.05*s,.055*s,C,H.ink);
+      leaf(g,kx-side*.02*s,ky-.01*s,side*.15*s,.25*s,.062*s,D,H.ink);
+    } else { leaf(g,q.x,y,o*.09*s,-.45*s,.066*s,C,H.ink); if(inner) leaf(g,q.x+o*.012*s,y-.06*s,o*.066*s,-.32*s,.034*s,W); }
+  };
+  both(H,.72,1.02,1,true,ear); both(H,.72,1.02,1,false,ear);
+  oval(g,H.x,H.y+.015*s,.192*s,.19*s,C,INK,H.ink);
+  g.strokeStyle=D; g.lineWidth=.016*s; g.lineCap='round'; g.beginPath();                  // pramenovi krzna
+  for(const d of [-1,1]) for(const [a,b] of [[.165,.06],[.15,.1],[.125,.135]]){ g.moveTo(H.x+d*a*s,H.y+b*s); g.lineTo(H.x+d*(a-.035)*s,H.y+(b-.012)*s); }
+  g.moveTo(H.x-.02*s,H.y-.15*s); g.lineTo(H.x-.03*s,H.y-.12*s); g.moveTo(H.x+.02*s,H.y-.15*s); g.lineTo(H.x+.03*s,H.y-.12*s); g.stroke();
+  const m=on(H,0,-.4,1.02);
+  if(m.z>-.12){
+    g.save(); g.beginPath(); g.ellipse(H.x+sd*.05*s,H.y+.02*s,.2*s,.2*s,0,0,7); g.clip();
+    oval(g,m.x,m.y+.05*s,.115*s*clamp(fr+.45,.45,1),.085*s,W); g.restore();                // bela brada
+    if(fr>.1){ const z=on(H,0,.55,.98); oval(g,z.x,z.y,.022*s,.075*s,W); }                // bela pruga na čelu
+    for(const d of [-1,1]) oval(g,m.x+d*.048*s*clamp(fr,.25,1),m.y,.062*s*clamp(fr+.3,.6,1),.05*s,W);   // obrazi njuške
+  }
+  for(const d of [-1,1]){                                // tamno zečje oko sa belim obrubom
+    const q=on(H,.66*d,.2); if(q.z<.1) continue; const w=clamp(q.z*1.35,.4,1);
+    oval(g,q.x,q.y,.066*s*w,.066*s,W);
+    if(H.mood!=='dizzy'&&H.mood!=='happy'&&!H.blink){ oval(g,q.x,q.y+(H.mood==='sad'?.01*s:0),.044*s*w,.05*s,'#2b1a16'); oval(g,q.x+.012*s*w,q.y-.018*s,.014*s*w,.015*s,'#fff'); }
+  }
+  if(H.mood==='dizzy'||H.mood==='happy'||H.blink) eyes(g,H,.66,.2,.045);
+  if(m.z>.05){
+    const n=on(H,0,-.22,1.1), w=clamp(fr*1.1,.45,1); g.fillStyle='#d77f8d'; g.strokeStyle=INK; g.lineWidth=.014*s; g.lineJoin='round';
+    g.beginPath(); g.moveTo(n.x-.03*s*w,n.y-.012*s); g.quadraticCurveTo(n.x,n.y-.026*s,n.x+.03*s*w,n.y-.012*s); g.lineTo(n.x,n.y+.02*s); g.closePath(); g.fill(); g.stroke();
+    g.lineWidth=.017*s; g.beginPath(); g.moveTo(n.x,n.y+.02*s); g.lineTo(n.x,n.y+.045*s); const c=H.mood==='sad'?-.012:.018;
+    g.moveTo(n.x-.05*s*w,n.y+.045*s); g.quadraticCurveTo(n.x-.022*s*w,n.y+(.045+c*1.6)*s,n.x,n.y+.045*s); g.quadraticCurveTo(n.x+.022*s*w,n.y+(.045+c*1.6)*s,n.x+.05*s*w,n.y+.045*s); g.stroke();
+    g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=.011*s; g.beginPath();              // brkovi
+    for(const d of [-1,1]) for(const v of [-.03,.004,.038]){ g.moveTo(m.x+d*.07*s*w,m.y+v*.5*s); g.lineTo(m.x+d*(.2+Math.abs(v))*s*w,m.y+v*1.5*s); } g.stroke();
+  }
+  if(band){ g.strokeStyle=band; g.lineWidth=.042*s; g.lineCap='butt'; g.beginPath(); g.moveTo(H.x-.165*s,H.y-.085*s); g.quadraticCurveTo(H.x,H.y-.085*s-fr*.035*s,H.x+.165*s,H.y-.085*s); g.stroke(); }
+}
+function headBaja(g,H){ headRabbit(g,H,'#8f979f','#6e767e',true,null); }
+function headPinky(g,H){ headRabbit(g,H,'#f19ebb','#d97f9f',false,'#1fa7a0'); }
+function headBoss(g,H){                        // ćelav, gusta brada
+  const s=H.s, C='#74472c', B='#241a17';
+  both(H,1.57,.02,1.02,true,q=>oval(g,q.x,q.y,.045*s,.06*s,C,INK,H.ink*.8));
+  oval(g,H.x,H.y+.1*s,.185*s,.165*s,B,INK,H.ink);
+  oval(g,H.x,H.y-.015*s,.195*s,.2*s,C,INK,H.ink);
+  const f=on(H,0,-.62,.95), fr=-Math.cos(H.yaw);
+  if(fr>-.35){ const w=.17*s*clamp(.55+fr*.5,.4,1); g.save(); g.beginPath(); g.ellipse(H.x,H.y+.03*s,.2*s,.24*s,0,0,7); g.clip(); oval(g,f.x,f.y+.045*s,w,.15*s,B); if(fr>.2){ oval(g,f.x,f.y+.12*s,.035*s,.09*s,'#a59a90'); } g.restore(); }
+  if(fr>.2){ const m=on(H,0,-.42); oval(g,m.x,m.y,.05*s*fr,.02*s,H.mood==='happy'?'#fff':'#b86f5c'); }
+  eyes(g,H,.42,.1,.045); brows(g,H,.42,.5,B); const n=on(H,0,-.12,1.06); if(n.z>0) oval(g,n.x,n.y,.034*s,.028*s,'#5f3822');
+  oval(g,H.x-.06*s,H.y-.14*s,.045*s,.022*s,'rgba(255,235,215,.35)');
+}
+function headGlisa(g,H){                       // crni patak po uzoru na pravu domaću patku
+  const s=H.s, C='#121518', t=H.yaw, fr=-Math.cos(t), ct=Math.abs(Math.cos(t)), st=Math.abs(Math.sin(t));
+  const b0=on(H,0,-.1,.9), b1=on(H,0,-.4,1.8);
+  const beak=(dy,cut,col,edge)=>{                        // kljun: uzan u korenu, širi i tanji ka vrhu
+    for(const e of [1,0]) for(let i=0;i<=8;i++){
+      const u=i/8*cut, hw=lerp(.07,.142,Math.min(1,u*1.2)), th=lerp(.066,.036,u), x=lerp(b0.x,b1.x,u), y=lerp(b0.y,b1.y,u)+dy*s;
+      oval(g,x,y,(hw*ct+.034*st)*s+(e?edge:0),th*s+(e?edge:0),e?INK:col);
+    }
+  };
+  const bill=()=>{
+    beak(.036,.94,'#565d55',H.ink*.5); beak(0,1,'#929b8c',H.ink*.5);
+    const side=Math.sin(t), tip={x:b1.x,y:b1.y};
+    oval(g,tip.x,tip.y+.012*s,(.026*ct+.014)*s,.013*s,'#3b423f');                          // nokat na vrhu kljuna
+    for(const d of [-1,1]){ const q=on(H,.17*d,-.13,1.2); if(q.z>.05) oval(g,q.x,q.y-.012*s,.012*s,.008*s,'#262c2b'); }   // nozdrve
+    g.strokeStyle='rgba(225,238,230,.45)'; g.lineWidth=.014*s; g.lineCap='round'; g.beginPath();
+    g.moveTo(lerp(b0.x,b1.x,.3)-.03*ct*s,lerp(b0.y,b1.y,.3)-.03*s); g.lineTo(lerp(b0.x,b1.x,.75)-.03*ct*s,lerp(b0.y,b1.y,.75)-.016*s); g.stroke();
+  };
+  if(b1.z<0) bill();
+  oval(g,H.x-Math.sin(t)*.018*s,H.y,(.158+.016*st)*s,.192*s,C,INK,H.ink);
+  g.save(); g.beginPath(); g.ellipse(H.x-Math.sin(t)*.018*s,H.y,(.15+.016*st)*s,.184*s,0,0,7); g.clip();
+  g.strokeStyle='rgba(150,160,170,.28)'; g.lineWidth=.012*s; g.lineCap='round'; g.beginPath();   // sitno perje
+  for(const [x,y] of (fr<.2?[[-.08,-.04],[0,-.05],[.08,-.04],[-.04,.02],[.04,.02],[-.08,.08],[0,.085],[.08,.08]]:[[-.12,.06],[.12,.06],[-.1,.12],[.1,.12],[-.04,.15],[.04,.15]])){ g.moveTo(H.x+(x-.022)*s,H.y+y*s); g.quadraticCurveTo(H.x+x*s,H.y+(y+.026)*s,H.x+(x+.022)*s,H.y+y*s); }
+  g.stroke(); g.restore();
+  for(const d of [-1,1]){                                // oči sa strane, smeđe sa svetlim obodom
+    const q=on(H,.9*d,.32); if(q.z<.1) continue; const w=clamp(q.z*1.4,.45,1);
+    g.strokeStyle='#e9dcb8'; g.lineWidth=.024*s; g.lineCap='round'; g.beginPath();
+    if(H.mood==='dizzy'){ const r=.034*s; g.moveTo(q.x-r*w,q.y-r); g.lineTo(q.x+r*w,q.y+r); g.moveTo(q.x+r*w,q.y-r); g.lineTo(q.x-r*w,q.y+r); g.stroke(); }
+    else if(H.blink){ g.moveTo(q.x-.042*s*w,q.y); g.lineTo(q.x+.042*s*w,q.y); g.stroke(); }
+    else if(H.mood==='happy'){ g.arc(q.x,q.y+.016*s,.04*s*w,Math.PI*1.1,Math.PI*1.9); g.stroke(); }
+    else { oval(g,q.x,q.y,.047*s*w,.05*s,'#e9dcb8'); oval(g,q.x,q.y,.039*s*w,.042*s,'#8a4f22'); oval(g,q.x,q.y+(H.mood==='sad'?.01*s:0),.028*s*w,.031*s,'#15100d'); oval(g,q.x+.012*s*w,q.y-.017*s,.012*s*w,.013*s,'#fff'); }
+  }
+  if(b1.z>=0) bill();
+}
+function headFlyer(g,H){                      // ćelav, bez brade i bez naočara, sede obrve
+  const s=H.s, C='#8d5a3b';
+  both(H,1.57,-.02,1.06,true,q=>oval(g,q.x,q.y,.05*s,.068*s,C,INK,H.ink*.8));
+  oval(g,H.x,H.y,.175*s,.212*s,C,INK,H.ink);
+  both(H,1.57,-.02,1.0,false,q=>{ oval(g,q.x,q.y,.045*s,.06*s,C,INK,H.ink*.7); oval(g,q.x,q.y+.008*s,.02*s,.032*s,'#77482d'); });
+  eyes(g,H,.42,.08,.046); brows(g,H,.42,.5,'#d2cdc3');
+  const n=on(H,0,-.16,1.07); if(n.z>0) oval(g,n.x,n.y,.034*s,.034*s,'#774830');
+  const f=-Math.cos(H.yaw); if(f>.3){ g.strokeStyle='#774830'; g.lineWidth=.014*s; g.lineCap='round'; g.beginPath(); for(const d of [-1,1]){ const q=on(H,.36*d,-.36); g.moveTo(q.x,q.y-.02*s); g.quadraticCurveTo(q.x+d*.02*s,q.y+.02*s,q.x+d*.006*s,q.y+.05*s); } g.stroke(); }
+  smile(g,H,-.56,.07);
+  oval(g,H.x-.05*s,H.y-.15*s,.045*s,.022*s,'rgba(255,235,215,.4)');
+}
+function drawPlayer(p){
+  const X=(r,u,f)=>P(...local(p,r,u,f)), b=G.ball, held=b.holder===p.side, t=G.time+p.side*1.3;
+  const ball=held?[b.z-p.z,()=>{ const q=P(b.x,b.h,b.z); drawBall(ctx,q[0],q[1],b.rot,BALL_R*q[2]); }]:null;
+  const C=p.celeb&&p.celeb.t>.12?p.celeb:null, show=C?d=>C.type==='strut'?'wide':C.type==='three'?(d===C.arm||C.t>1.3?'three':''):(d===C.arm||C.t>1.35?'flex':''):null;
+  puppet(ctx,p.c,p.pose||neutral(),X,p.yaw,p.c.jersey,p.stun>0?'dizzy':p.mood,(t%3.3)<.12,ball,show);
+}
+
+/* =====================================================================
+   10. CRTANJE: ceo kadar
+   ===================================================================== */
+function outlined(txt,x,y,size,col){
+  ctx.font=font(size); ctx.textAlign='center'; ctx.textBaseline='alphabetic'; ctx.lineJoin='round';
+  ctx.strokeStyle=INK; ctx.lineWidth=size*.2; ctx.strokeText(txt,x,y); ctx.fillStyle=col; ctx.fillText(txt,x,y);
+}
+function drawMeter(p){                         // merač šuta pored igrača
+  const [sx,sy,s]=P(p.x,p.h,p.z), x=sx-.78*s, H=126, y=sy-1.5*s-H/2, gw=greenHalf(p);
+  rr(ctx,x-13,y-5,26,H+10,9); ctx.fillStyle=INK; ctx.fill(); ctx.fillStyle='#3a4b52'; ctx.fillRect(x-8,y,16,H);
+  ctx.fillStyle='#ffb02e'; ctx.fillRect(x-8,y+H*(1-p.charge),16,H*p.charge);
+  ctx.fillStyle='#57e36b'; ctx.fillRect(x-8,y+H*(1-SWEET-gw),16,H*gw*2);
+  ctx.fillStyle='#fff'; ctx.fillRect(x-17,y+H*(1-p.charge)-2.5,34,5);
+}
+function drawPanel(){                          // semafor u uglu
+  const x=-V.w/2+16+V.safe, y=-V.oy+14, w=318;
+  rr(ctx,x,y,w,104,10); ctx.fillStyle='rgba(14,26,32,.93)'; ctx.fill(); ctx.strokeStyle='#64898d'; ctx.lineWidth=4; ctx.stroke();
+  ctx.textBaseline='alphabetic';
+  for(const i of [0,1]){
+    const yy=y+44+i*46; ctx.fillStyle=TEAM[i]; ctx.fillRect(x+12,yy-28,6,32);
+    ctx.textAlign='left'; ctx.font=font(28); ctx.fillText(G.p[i].c.name.toUpperCase(),x+27,yy,104);
+    ctx.textAlign='right'; ctx.fillStyle=CREAM; ctx.font=font(42); ctx.fillText(G.score[i],x+192,yy+4);
+    if(G.ball.holder===i) oval(ctx,x+142,yy-10,6,6,TEAM[i]);
+  }
+  ctx.fillStyle='#64898d'; ctx.fillRect(x+206,y+14,2,76); ctx.textAlign='center';
+  const sec=Math.ceil(G.game), low=!G.ot&&G.game<=15;
+  ctx.fillStyle=low?'#ff5a36':'#ffb02e'; ctx.font=font(G.ot?32:44); ctx.fillText(G.ot?say('otShort'):Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'),x+262,y+53);
+  ctx.fillStyle='#a9c2bd'; ctx.font=font(22); ctx.fillText(say('to',G.ot?OT_POINTS:WIN_SCORE),x+262,y+86);
+}
+function closeUp(){                            // približi igrača koji slavi, bez izlaska van slike
+  const p=G.p[G.zp], [fx,fy]=P(p.x,1.3+p.h*.5,p.z), z=1+G.zoom*1.05, T=-V.oy, B=V.h-V.oy;
+  const x=clamp(lerp(fx,0,G.zoom),V.ox-(V.ox-fx)*z,-V.ox+(V.ox+fx)*z), y=clamp(lerp(fy,330,G.zoom),B-(B-fy)*z,T+(fy-T)*z);
+  ctx.translate(x,y); ctx.scale(z,z); ctx.translate(-fx,-fy);
+}
+function render(){
+  const k=calm?0:G.shake;
+  if(G.zoom<.01){ ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(bg,0,0); toWorld(ctx,rand(-k,k)*.6,rand(-k,k)*.6); }
+  else { toWorld(ctx); closeUp(); ctx.drawImage(bg,-V.ox,-V.oy,V.w,V.h); }
+  drawFans(G.time); drawHoopBack();
+  const b=G.ball;
+  if(G.mustClear){                             // linija svetli dok lopta ne izađe iza nje
+    ctx.globalAlpha=.6+.4*Math.sin(G.time*9); poly(ctx,ARC_LINE,null,TEAM[G.off],10,true); ctx.globalAlpha=1;
+  }
+  for(const p of G.p){
+    const [x,y,s]=P(p.x,0,p.z), h=clamp(1-p.h*.35,.4,1);
+    oval(ctx,x,y,.42*s*h,.13*s*h,'rgba(20,10,8,.4)'); ctx.globalAlpha=.95; oval(ctx,x,y,.5*s,.155*s,null,TEAM[p.side],4); ctx.globalAlpha=1;
+  }
+  { const [x,y,s]=P(b.x,0,b.z), h=clamp(1-b.h*.13,.35,1); oval(ctx,x,y,.16*s*h,.06*s*h,'rgba(20,10,8,.42)'); }
+
+  const list=[[HZ,drawHoopFront],...G.p.map(p=>[p.z,()=>drawPlayer(p)])];
+  if(b.holder<0) list.push([b.z,()=>{ const q=P(b.x,b.h,b.z); drawBall(ctx,q[0],q[1],b.rot,BALL_R*q[2]); }]);
+  list.sort((m,n)=>m[0]-n[0]); for(const q of list) q[1]();
+
+  for(const p of G.p){
+    const [x,y,s]=P(p.x,0,p.z), low=p.energy<DASH_COST;
+    rr(ctx,x-32,y+.2*s,64,9,4); ctx.fillStyle='rgba(22,32,42,.78)'; ctx.fill(); ctx.fillStyle=low?'#ff5a36':TEAM[p.side]; ctx.fillRect(x-30,y+.2*s+2,60*p.energy/100,5);
+    if(p.charge>=0&&p.side===0&&!G.demo) drawMeter(p);
+    if(p.stun>0){ const q=P(p.x,p.h+2.05*p.c.k,p.z); for(let i=0;i<3;i++){ const a=G.time*7+i*2.1; oval(ctx,q[0]+Math.cos(a)*.32*s,q[1]+Math.sin(a)*7,5,5,'#ffe27a',INK,2); } }
+  }
+  if(!G.demo&&isLive()||G.phase==='ready'&&!G.demo){
+    const p=G.p[0], q=P(p.x,p.h+2.3,p.z), y=q[1]+Math.sin(G.time*5)*3;
+    if(p.charge<0&&!p.dunk){ ctx.fillStyle=TEAM[0]; ctx.strokeStyle=INK; ctx.lineWidth=4; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(q[0]-11,y-14); ctx.lineTo(q[0]+11,y-14); ctx.lineTo(q[0],y); ctx.closePath(); ctx.stroke(); ctx.fill(); }
+  }
+  for(const f of G.fx){ const q=P(f.x,f.h,f.z); ctx.globalAlpha=1-f.t/f.T; oval(ctx,q[0],q[1],f.r*q[2],f.r*q[2],f.col); } ctx.globalAlpha=1;
+  for(const t of G.texts){ const q=P(t.x,t.h+t.t*.5,t.z); ctx.globalAlpha=clamp((1.1-t.t)*3,0,1); outlined(t.txt,clamp(q[0],-V.w/2+130,V.w/2-130),Math.max(q[1],-V.oy+40),t.size,t.col); } ctx.globalAlpha=1;
+  toWorld(ctx); drawPanel();
+  if(G.banner&&!G.demo){
+    const B=G.banner, z=calm?1:1+Math.max(0,.18-B.t)*2.4;
+    const zz=z*lerp(1,.8,G.zoom); ctx.save(); ctx.translate(0,lerp(335,B.sub?640:668,G.zoom)); ctx.scale(zz,zz); ctx.globalAlpha=clamp((B.T-B.t)*4,0,1);
+    outlined(B.txt,0,0,84,B.col); if(B.sub) outlined(B.sub,0,46,34,CREAM); ctx.restore();
+  }
+  if(!G.demo&&G.phase==='play'){
+    let t=''; const mine=G.ball.holder===0;
+    if(mine&&G.mustClear&&!G.hint.clear) t=say('tipClear');
+    else if(mine&&!G.hint.shoot) t=say('tipShoot');
+    else if(!mine&&!G.hint.defend) t=say('tipDefend');
+    if(t) outlined(t,0,704,27,CREAM);
+  }
+}
+
+/* =====================================================================
+   11. KONTROLE
+   ===================================================================== */
+const held={L:new Set(),R:new Set(),U:new Set(),D:new Set(),A:new Set(),B:new Set()};
+const stick={id:null,x:0,y:0,cx:0,cy:0};
+function press(k,src){
+  if(held[k].has(src)) return; held[k].add(src);
+  if(screenName==='game'){ if(k==='A') G.inp[0].aP=true; if(k==='B') G.inp[0].bP=true; }
+  paintHeld();
+}
+function release(k,src){ held[k].delete(src); paintHeld(); }
+function releaseAll(){ for(const k in held) held[k].clear(); stickEnd(); paintHeld(); }
+function paintHeld(){ $('btnA').classList.toggle('on',held.A.size>0); $('btnB').classList.toggle('on',held.B.size>0); }
+function readHuman(){
+  const i=G.inp[0], on=k=>held[k].size>0?1:0, kx=on('R')-on('L'), kz=on('D')-on('U');
+  if(kx||kz){ i.mx=kx; i.mz=kz; } else { i.mx=stick.x; i.mz=stick.y; }
+  i.a=held.A.size>0;
+}
+const KEYS={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'U',KeyW:'U',ArrowDown:'D',KeyS:'D',Space:'A',KeyK:'A',KeyX:'B',KeyL:'B'};
+addEventListener('keydown',e=>{
+  if(screenName==='game'){
+    if(KEYS[e.code]){ e.preventDefault(); if(!e.repeat) press(KEYS[e.code],e.code); }
+    else if(e.code==='Escape'||e.code==='KeyP') show('pause');
+    else if(e.code==='KeyM') toggleMute();
+  } else if(screenName==='pause'&&(e.code==='Escape'||e.code==='KeyP')) show('game');
+});
+addEventListener('keyup',e=>{ if(KEYS[e.code]) release(KEYS[e.code],e.code); });
+addEventListener('blur',()=>{ releaseAll(); if(screenName==='game') show('pause'); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&screenName==='game') show('pause'); });
+document.addEventListener('pointerup',wakeAudio);  // iPhone pušta zvuk tek kad se prst podigne
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+for(const [id,k] of [['btnA','A'],['btnB','B']]){
+  const el=$(id);
+  el.addEventListener('pointerdown',e=>{ e.preventDefault(); try{el.setPointerCapture(e.pointerId);}catch(_){} wakeAudio(); press(k,e.pointerId); });
+  for(const ev of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(ev,e=>release(k,e.pointerId));
+}
+// palica: pojavi se tamo gde spustiš palac na levoj polovini ekrana
+const zone=$('zone'), base=$('stick'), knob=$('knob');
+function stickMove(e){
+  const R=base.offsetWidth*.42; let x=(e.clientX-stick.cx)/R, y=(e.clientY-stick.cy)/R; const m=Math.hypot(x,y);
+  if(m>1){ x/=m; y/=m; } knob.style.transform='translate('+x*R*.8+'px,'+y*R*.8+'px)';
+  if(m<.2) x=y=0; stick.x=x; stick.y=y;
+}
+function stickEnd(){ stick.id=null; stick.x=stick.y=0; knob.style.transform=''; base.style.left=base.style.top=base.style.bottom=''; base.classList.remove('on'); }
+zone.addEventListener('pointerdown',e=>{
+  if(stick.id!==null) return; e.preventDefault(); stick.id=e.pointerId; try{zone.setPointerCapture(e.pointerId);}catch(_){}
+  const r=base.offsetWidth/2, x=clamp(e.clientX,r+4,innerWidth/2), y=clamp(e.clientY,r+4,innerHeight-r-4);
+  base.style.left=x-r+'px'; base.style.top=y-r+'px'; base.style.bottom='auto'; base.classList.add('on'); stick.cx=x; stick.cy=y; stickMove(e);
+});
+zone.addEventListener('pointermove',e=>{ if(e.pointerId===stick.id) stickMove(e); });
+for(const ev of ['pointerup','pointercancel','lostpointercapture']) zone.addEventListener(ev,e=>{ if(e.pointerId===stick.id) stickEnd(); });
+
+let shownA='', shownB='';
+function paintButtons(){                       // natpisi prate situaciju na terenu
+  const p=G.p[0], h=G.ball.holder, mine=h===0, rival=h===1||(G.phase==='shot'&&G.shot.by===1);
+  const a=mine?'SHOOT':rival?'BLOCK':'JUMP', b=mine?'CROSSOVER':'STEAL';
+  if(a!==shownA) $('btnA').firstChild.textContent=shownA=a;
+  if(b!==shownB) $('btnB').firstChild.textContent=shownB=b;
+  const live=isLive();
+  $('btnA').classList.toggle('dim',!live||(mine&&G.mustClear));
+  $('btnB').classList.toggle('dim',!live||(mine?p.energy<DASH_COST:h!==1||p.stealCd>0));
+}
+
+/* =====================================================================
+   12. MENIJI
+   ===================================================================== */
+const pick={me:0, foe:1, diff:'srednje', step:0};
+try{ const s=JSON.parse(localStorage.getItem('xbasket')||'{}');
+  if(CHARS[s.me]) pick.me=s.me; if(CHARS[s.foe] && s.foe!==pick.me) pick.foe=s.foe; if(DIFFS[s.diff]) pick.diff=s.diff; muted=!!s.muted; if(TXT[s.lang]) lang=s.lang;
+  if(pick.foe===pick.me) pick.foe=(pick.me+1)%CHARS.length; }catch(e){}
+function save(){ try{ localStorage.setItem('xbasket',JSON.stringify({me:pick.me,foe:pick.foe,diff:pick.diff,muted,lang})); }catch(e){} }
+
+function show(name){
+  screenName=name;
+  for(const id of ['title','how','select','pause','end']) $(id).hidden=id!==name;
+  $('hud').hidden=name!=='game';
+  releaseAll();
+  if(name==='game' && document.activeElement) document.activeElement.blur();
+}
+function startDemo(){ const a=Math.random()*5|0; newMatch(a,(a+1+(Math.random()*4|0))%5,'tesko',true); }
+function startMatch(){ save(); newMatch(pick.me,pick.foe,pick.diff,false); show('game'); goFull(); }
+function goFull(){                             // na telefonu: ceo ekran i položen položaj, gde je podržano
+  if(!matchMedia('(pointer:coarse)').matches || !document.documentElement.requestFullscreen || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});
+}
+function finishMatch(){
+  if(G.demo) return startDemo();
+  const won=G.score[0]>G.score[1], [m,f]=G.stat;
+  $('endTitle').textContent=say(won?'win':'lose');
+  $('endTitle').style.color=won?TEAM[0]:TEAM[1];
+  $('endScore').textContent=G.p[0].c.name+' '+G.score[0]+' : '+G.score[1]+' '+G.p[1].c.name;
+  $('endStats').innerHTML=[['sOne',s=>s.made-s.made3+'/'+(s.att-s.att3)],['sTwo',s=>s.made3+'/'+s.att3],['sReb',s=>s.reb],['sStl',s=>s.stl],['sBlk',s=>s.blk]]
+    .map(([n,v])=>'<tr><td>'+v(m)+'</td><td>'+say(n)+'</td><td>'+v(f)+'</td></tr>').join('');
+  G.phase='done'; show('end');
+}
+function toggleMute(){ muted=!muted; save(); paintMute(); }
+function paintMute(){ $('btnMute').innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/>'+(muted?'<path d="M17 9.5l5 5M22 9.5l-5 5"/>':'<path d="M17 9c1.6 1.8 1.6 4.2 0 6M19.6 6.5c3 3.3 3 7.7 0 11"/>')+'</svg>'; }
+
+const cardEls=CHARS.map((c,i)=>{
+  const b=document.createElement('button'); b.className='card';
+  b.innerHTML='<canvas></canvas><h3>'+c.name+'</h3><p></p><dl>'+STATS.map(k=>'<dt></dt><dd role="img">'+[1,2,3,4,5].map(n=>'<i'+(n<=c.st[k]?' class="f"':'')+'></i>').join('')+'</dd>').join('')+'</dl>';
+  b.addEventListener('click',()=>{ if(pick.step===0) pick.me=i; else pick.foe=i; paintSelect(); });
+  $('cards').append(b); return b;
+});
+for(const k in DIFFS){
+  const b=document.createElement('button'); b.dataset.k=k;
+  b.addEventListener('click',()=>{ pick.diff=k; paintSelect(); }); $('diff').append(b);
+}
+function paintSelect(){
+  const first=pick.step===0;
+  if(!first && pick.foe===pick.me) pick.foe=(pick.me+1)%CHARS.length;
+  $('selTitle').textContent=say(first?'pickMe':'pickFoe');
+  $('selNext').textContent=say(first?'next':'start');
+  $('diff').style.visibility=first?'hidden':'visible';
+  cardEls.forEach((b,i)=>{
+    const sel=i===(first?pick.me:pick.foe);
+    b.classList.toggle('sel',sel); b.setAttribute('aria-pressed',sel); b.disabled=!first&&i===pick.me; b.style.setProperty('--pick',TEAM[pick.step]);
+  });
+  for(const b of $('diff').children) b.setAttribute('aria-pressed',b.dataset.k===pick.diff);
+}
+function drawCards(t){
+  cardEls.forEach((el,i)=>{
+    const c=el.firstChild, w=c.clientWidth, h=c.clientHeight, d=V.dpr; if(!w) return;
+    if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){ c.width=Math.round(w*d); c.height=Math.round(h*d); }
+    const g=c.getContext('2d'), S=Math.min(h/(CHARS[i].tall||2.28),w/1.3), sel=el.classList.contains('sel'), T=t+i*.8, A=neutral();
+    const yaw=Math.PI+(sel?Math.sin(t*1.6)*.7:-.4), cy=Math.cos(yaw), sy=Math.sin(yaw); A[0]+=Math.sin(T*2.4)*.01;
+    if(sel){ setArm(A,true,.36,1.85+Math.sin(t*9)*.08,.05); setArm(A,false,-.36,1.85-Math.sin(t*9)*.08,.05); }
+    g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,w,h); oval(g,w/2,h-.13*S,.45*S,.08*S,'rgba(10,25,30,.45)');
+    puppet(g,CHARS[i],A,(r,u,f)=>[w/2+(r*cy+f*sy)*S,h-.13*S-u*S+(r*sy-f*cy)*S*.12,S],yaw,CHARS[i].jersey,sel?'happy':'',(T%3.3)<.12,null);
+  });
+}
+
+$('goSelect').onclick=()=>{ wakeAudio(); pick.step=0; paintSelect(); show('select'); };
+$('goHow').onclick=()=>show('how'); $('howBack').onclick=()=>show('title');
+
+/* ---- dodavanje na početni ekran telefona ---- */
+let installEvt=null, instStep=0;
+const TOUCH=matchMedia('(pointer:coarse)').matches, IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const INSTALLED=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone===true;
+function instAsked(v){ try{ if(v) localStorage.setItem('xbasket-install','1'); return !!localStorage.getItem('xbasket-install'); }catch(e){ return false; } }
+function askInstall(){ instStep=0; paintInstall(); $('install').hidden=false; }
+function paintInstall(){
+  $('instYes').textContent=say(instStep?'iOk':'iAdd'); $('instNo').hidden=instStep>0;
+  $('instText').innerHTML=say(!instStep?'iText':IOS?'iIos':TOUCH?'iAndroid':'iPc');
+}
+function closeInstall(){ $('install').hidden=true; instAsked(true); }
+addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; });
+addEventListener('appinstalled',()=>{ installEvt=null; closeInstall(); $('btnInstall').hidden=true; });
+$('btnInstall').onclick=askInstall; $('instNo').onclick=closeInstall;
+$('instYes').onclick=()=>{
+  if(instStep) return closeInstall();
+  if(installEvt){ const e=installEvt; installEvt=null; closeInstall(); e.prompt(); return; }   // Android: pravi sistemski prozor
+  instStep=1; paintInstall();                            // iPhone nema takav prozor, pa pokazujemo korake
+};
+if(INSTALLED) $('btnInstall').hidden=true; else if(TOUCH&&!instAsked()) askInstall();
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+$('selNext').onclick=()=>{ wakeAudio(); if(pick.step===0){ pick.step=1; paintSelect(); } else startMatch(); };
+$('selBack').onclick=()=>{ if(pick.step===1){ pick.step=0; paintSelect(); } else show('title'); };
+/* ---- izbor jezika ---- */
+function paintLang(){
+  document.documentElement.lang=say('code');
+  for(const e of document.querySelectorAll('[data-t]')) e.textContent=say(e.dataset.t);
+  for(const e of document.querySelectorAll('[data-ta]')) e.setAttribute('aria-label',say(e.dataset.ta));
+  for(const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed',b.dataset.lang===lang);
+  for(const b of $('diff').children) b.textContent=say(b.dataset.k);
+  cardEls.forEach((b,i)=>{ b.querySelector('p').textContent=say('about')[i]; const n=b.querySelectorAll('dt'), v=b.querySelectorAll('dd'); STATS.forEach((k,j)=>{ n[j].textContent=say(k); v[j].setAttribute('aria-label',say('of5',CHARS[i].st[k])); }); });
+  paintSelect(); paintInstall();
+}
+for(const b of document.querySelectorAll('.lang button')) b.onclick=()=>{ lang=b.dataset.lang; save(); G.banner=null; G.texts.length=0; paintLang(); };
+const toSelect=()=>{ startDemo(); pick.step=0; paintSelect(); show('select'); };
+$('btnPause').onclick=()=>show('pause'); $('btnMute').onclick=toggleMute;
+$('resume').onclick=()=>show('game'); $('restart').onclick=startMatch; $('quit').onclick=toSelect;
+$('rematch').onclick=()=>{ wakeAudio(); startMatch(); }; $('endQuit').onclick=toSelect;
+
+/* =====================================================================
+   13. PETLJA
+   ===================================================================== */
+const portrait=matchMedia('(orientation:portrait) and (pointer:coarse)');
+let last=performance.now(), acc=0, slowT=0, frames=0;
+function watchSpeed(raw){                      // prosek na svake 2 sekunde igre
+  if(raw>.25) return;
+  slowT+=raw; frames++;
+  if(slowT<2) return;
+  if(frames/slowT<48 && quality>.5 && V.dpr>1){ quality=Math.max(.5,quality-.2); resize(); }
+  slowT=0; frames=0;
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  const raw=(now-last)/1000, dt=Math.min(.1,raw); last=now;
+  if(screenName==='game' && !document.hidden) watchSpeed(raw);
+  if(screenName==='title'||screenName==='how') return;   // uvod je slika, ne troši bateriju na crtanje terena
+  if(screenName==='game' && portrait.matches) show('pause');
+  if(screenName!=='pause' && G.phase!=='done'){
+    acc+=dt;
+    while(acc>=STEP){ acc-=STEP; if(!G.demo) readHuman(); update(STEP); if(G.phase==='done') break; }
+  }
+  render();
+  if(screenName==='game') paintButtons();
+  if(screenName==='select') drawCards(now/1000);
+}
+addEventListener('resize',resize);
+if(document.fonts && document.fonts.load) document.fonts.load('900 20px XB').then(resize,()=>{});
+paintMute(); startDemo(); paintLang(); resize(); show('title'); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
