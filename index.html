@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#0b0726">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<!-- Zaštita: igra koristi samo svoje fajlove, pregledač blokira svaku vezu ka drugim sajtovima -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none';">
+<meta name="referrer" content="no-referrer">
 <title>XBasket</title>
 <meta name="description" content="Basket jedan na jedan na jedan koš, do 21 ili 3 minuta.">
 <meta name="apple-mobile-web-app-title" content="XBasket">
@@ -1391,7 +1394,8 @@ function paintButtons(){                       // natpisi prate situaciju na ter
    ===================================================================== */
 const pick={me:0, foe:1, diff:'srednje', step:0};
 try{ const s=JSON.parse(localStorage.getItem('xbasket')||'{}');
-  if(CHARS[s.me]) pick.me=s.me; if(CHARS[s.foe] && s.foe!==pick.me) pick.foe=s.foe; if(DIFFS[s.diff]) pick.diff=s.diff; muted=!!s.muted; if(TXT[s.lang]) lang=s.lang;
+  const player=i=>Number.isInteger(i)&&i>=0&&i<CHARS.length, has=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);   // oštećeni podaci se preskaču
+  if(player(s.me)) pick.me=s.me; if(player(s.foe) && s.foe!==pick.me) pick.foe=s.foe; if(has(DIFFS,s.diff)) pick.diff=s.diff; muted=!!s.muted; if(has(TXT,s.lang)) lang=s.lang;
   if(pick.foe===pick.me) pick.foe=(pick.me+1)%CHARS.length; }catch(e){}
 function save(){ try{ localStorage.setItem('xbasket',JSON.stringify({me:pick.me,foe:pick.foe,diff:pick.diff,muted,lang})); }catch(e){} }
 
