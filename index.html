@@ -64,6 +64,10 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
   font-size:clamp(20px,6vh,30px);background:rgba(255,90,54,.86);border-color:var(--cream)}
 #btnB{width:clamp(78px,22vh,112px);height:clamp(78px,22vh,112px);right:calc(26px + var(--sr) + clamp(92px,27vh,136px));bottom:calc(12px + var(--sb));
   font-size:clamp(13px,3.9vh,20px)}
+#btnC{width:clamp(68px,19vh,98px);height:clamp(68px,19vh,98px);right:calc(14px + var(--sr) + clamp(92px,27vh,136px)/2 - clamp(68px,19vh,98px)/2);bottom:calc(22px + var(--sb) + clamp(92px,27vh,136px));
+  font-size:clamp(15px,4.4vh,23px)}
+#lane{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);text-align:center;width:max-content}
+#lane p{font-family:var(--disp);font-weight:900;font-size:clamp(17px,5.2vh,28px);margin-bottom:8px;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}#lane .big{min-width:clamp(96px,17vw,170px)}
 .act.on{transform:scale(.93);background:var(--cream)!important;color:var(--ink)}
 .act.dim{opacity:.38}
 #top{position:absolute;right:calc(12px + var(--sr));top:12px;display:flex;gap:8px}
@@ -172,10 +176,17 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
 .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 .box table{border-collapse:collapse;font-size:clamp(13px,3.6vh,17px);font-variant-numeric:tabular-nums}
 .box td{padding:2px 16px}.box td:nth-child(2){color:#d3d7f5}.box td:first-child,.box td:last-child{font-weight:700;min-width:4.5em}
+@media (max-height:380px){
+  .how{grid-template-columns:1fr 1fr;gap:5px 20px;font-size:clamp(10.6px,1.84vw,12.8px);line-height:1.25}.how div{grid-template-columns:6.2em 1fr;gap:8px}#how{gap:7px}
+}
+@media (max-height:360px){
+  #end .box{gap:7px}#end h2{font-size:36px}#end .score{font-size:24px}#end table{font-size:13px;line-height:1.22}#end td{padding-top:1px;padding-bottom:1px}#end .big{min-height:44px}
+}
 @media (max-height:300px){
   #stick{width:92px;height:92px;bottom:calc(8px + var(--sb))}
   #btnA{width:78px;height:78px;font-size:18px;bottom:calc(8px + var(--sb))}
   #btnB{width:70px;height:70px;font-size:12px;right:calc(24px + var(--sr) + 78px);bottom:calc(8px + var(--sb))}
+  #btnC{width:60px;height:60px;font-size:14px;right:calc(24px + var(--sr));bottom:calc(16px + var(--sb) + 78px)}#lane{bottom:calc(6px + var(--sb))}#lane p{margin-bottom:4px}
   #top{top:6px}
   .screen{padding-top:8px;padding-bottom:8px}
   .big{min-height:44px;font-size:18px;padding:0 18px}
@@ -187,7 +198,7 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
   #diff button{padding:0 11px}#tour footer p{display:none}#cards,#rungs{grid-row:2;grid-column:1/-1;height:100%}
   #selBack,#tourBack{order:1}#selNext,#tourPlay{order:2}
   .card dl{font-size:10.5px;gap:0 6px;line-height:1.1}.card h3{font-size:15px;margin-bottom:2px}.card i{height:6px}
-  #how{justify-content:flex-start;gap:6px}.how{grid-template-columns:1fr 1fr;gap:5px 20px;font-size:11.5px;line-height:1.25}.how div{grid-template-columns:6.4em 1fr;gap:8px}
+  #how{justify-content:flex-start;gap:5px}.how{gap:3px 20px;font-size:11.3px;line-height:1.2}#end .box{gap:5px}#end h2{font-size:30px}#end .score{font-size:21px}#end table{font-size:12px;line-height:1.18}#end td{padding-top:0;padding-bottom:0}
   #install{padding:8px}#install>div{padding:12px 20px}#install img{display:none}#install h2{margin:0 90px 6px 0;font-size:20px;text-align:left}#install p{margin-bottom:10px;padding-right:96px;text-align:left;font-size:14px;line-height:1.35}
   .box{gap:6px}.box h2{font-size:32px}.box .score{font-size:22px}.box table{font-size:12px;line-height:1.25}#pause .box{gap:14px}#pause .lang{margin-top:0}
   #cup h2{font-size:34px}#cup p{font-size:15px;margin-top:0}
@@ -204,7 +215,9 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
 <div id="hud" hidden>
   <div id="zone" data-ta="aMove" aria-label="Kretanje"><div id="stick"><span class="key">W A S D</span><div id="knob"></div></div></div>
   <button id="btnB" class="act" tabindex="-1"><span>CROSSOVER</span><small class="key" data-t="keyB">X ili L</small></button>
+  <button id="btnC" class="act" tabindex="-1" hidden><span>FOUL</span><small class="key" data-t="keyC">F</small></button>
   <button id="btnA" class="act" tabindex="-1"><span>SHOOT</span><small class="key" data-t="keyA">Space ili K</small></button>
+  <div id="lane" hidden><p id="laneAsk" role="status"></p><div class="row"><button class="big" id="laneL" tabindex="-1" data-t="left">Levo</button><button class="big" id="laneR" tabindex="-1" data-t="right">Desno</button></div></div>
   <div id="top">
     <button id="btnMute" data-ta="aSound" aria-label="Zvuk" tabindex="-1"></button>
     <button id="btnPause" data-ta="aPause" aria-label="Pauza" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -231,9 +244,11 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
     <div><b>SHOOT</b><p data-t="hShoot">Drži, pa pusti kad crta uđe u zeleno. Koš vredi 1, iza linije 2. Blizu koša zakucavaš.</p></div>
     <div><b>CROSSOVER</b><p data-t="hCross">Promena ispred sebe, pa prolaz. Palicom biraš stranu. Troši energiju.</p></div>
     <div><b>STEAL</b><p data-t="hSteal">Uzimaš loptu iz blizine. Ako promašiš, usporen si.</p></div>
+    <div><b>FOUL</b><p data-t="hFoul"></p></div>
     <div><b>BLOCK</b><p data-t="hBlock">Skačeš na šut protivnika.</p></div>
     <div><b>JUMP</b><p data-t="hJump">Lopta je slobodna: uzima je ko je prvi dodirne, u vazduhu ili na podu.</p></div>
     <div><b data-t="hClearT">IZNESI</b><p data-t="hClear">Kad odbrana osvoji loptu, prvo mora iza linije.</p></div>
+    <div><b data-t="hKeyT">3 SEKUNDE</b><p data-t="hKey"></p></div>
     <div><b data-t="hOutT">AUT</b><p data-t="hOut">Ako sa loptom pređeš liniju terena, lopta ide protivniku.</p></div>
     <div><b data-t="hEndT">KRAJ</b><p data-t="hEnd">Pobeđuje ko prvi da 21 ili vodi posle 3 minuta. Ako je nerešeno, produžetak do 2 poena.</p></div>
   </div>
@@ -318,9 +333,9 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
    Mere su u metrima, kao na pravom 3x3 terenu.
    x: levo-desno (0 je sredina), z: od osnovne linije (0) ka nama (11), h: visina.
    ===================================================================== */
-const VERSION='1.2', VDATE='28.12.2026.';   // povećati pri svakom slanju na GitHub: po ovome igra javlja da postoji nova verzija
+const VERSION='1.3', VDATE='28.12.2026.';   // povećati pri svakom slanju na GitHub: po ovome igra javlja da postoji nova verzija
 const SIGNAL='wss://xbasket.htcponcho.workers.dev';                    // server za spajanje dva telefona (wss://...); dok je prazan, dugme za igru udvoje se ne vidi. Isti server mora da stoji i u CSP na vrhu
-const NETV=2;                       // menja se samo kad se promeni razgovor između telefona: tada oba moraju da osveže igru
+const NETV=3;                       // menja se samo kad se promeni razgovor između telefona: tada oba moraju da osveže igru
 const ICE=[{urls:'stun:stun.cloudflare.com:3478'}];   // preko njega telefon sazna svoju javnu adresu, pa mogu da se spoje i preko interneta; posrednika (TURN) nema
 const DUO_WAIT=30, DUO_PICK=10;     // sekundi: koliko se čeka prijatelj kome je pukla veza i koliko ima za izbor kod novčića
 const STEP = 1/120;                 // korak simulacije u sekundama
@@ -329,6 +344,10 @@ const GAME_TIME = 180;              // trajanje meča u sekundama
 const SHOT_CLOCK = 14;              // trajanje napada
 const COUNTDOWN = 3;                // odbrojavanje pre meča, pre produžetka i posle pauze, u sekundama
 const OT_POINTS = 2;                // produžetak: ko prvi da ovoliko poena
+const FOUL_REACH = 1.5;            // domet za krađu i faul
+const FOUL_BONUS = 4, FOUL_BALL = 6; // od kog faula idu 2 slobodna bacanja, a od kog i lopta. Zvanično 7 i 10, ali za 10 minuta igre
+const FT_Z = 6.05, FT_TIME = 5, FT_PICK = 3; // mesto šutera, vreme za bacanje i vreme da odbrana izabere stranu
+const KEY_X = 2.45, KEY_Z = 5.8, KEY_TIME = 3; // reket i koliko sekundi igrač sa loptom sme da bude u njemu
 const RULE_CLEAR = true;            // odbrana posle osvojene lopte mora prvo iza linije
 const HALF_W = 7.5, LEN = 11;       // teren 15 x 11
 const HX = 0, HZ = 1.575, RIM_H = 3.05, RIM_R = .34, BOARD_Z = 1.12;
@@ -348,13 +367,16 @@ const TXT = {
     about:['Zid u odbrani, ali spor.','Najbrža, ali slaba u odbrani.','Zakucava, ali slabo šutira.','Krade lopte, ali slabo skače.','Pogađa izdaleka, ali je spor.'],
     hShoot:'Drži dugme i pusti ga kad crta uđe u zeleno. Koš vredi 1 poen, trojka 2. Blizu koša zakucavaš ili polažeš.',
     hCross:'Prednja promena, pa prolaz. Palicom biraš stranu. Troši energiju.',
-    hSteal:'Kradeš loptu kad si blizu. Ako promašiš, kratko si usporen.', hBlock:'Skačeš da blokiraš protivnikov šut.',
+    hSteal:'Kradeš loptu kad si blizu. Ako promašiš, kratko si usporen, a nekad je i faul.',
+    hFoul:'Namerno prekidaš napad kad si blizu. Od '+FOUL_BONUS+'. faula protivnik ima 2 slobodna bacanja, od '+FOUL_BALL+'. i loptu.', hKeyT:'3 SEKUNDE', hKey:'Sa loptom najduže 3 sekunde u reketu, inače ide protivniku.', hBlock:'Skačeš da blokiraš protivnikov šut.',
     hJump:'Skačeš po slobodnu loptu. Uzima je ko je prvi dodirne, u vazduhu ili na podu.',
     hClearT:'IZNESI', hClear:'Kad odbrana osvoji loptu, prvo mora da je iznese iza linije.',
     hOutT:'AUT', hOut:'Ako sa loptom pređeš liniju terena, lopta ide protivniku.',
     hEndT:'KRAJ', hEnd:'Pobeđuje ko prvi stigne do 21 ili vodi posle 3 minuta. Ako je nerešeno, igra se produžetak do 2 poena.',
     starts:n=>n+' počinje', wins:n=>n+' pobeđuje', ball:n=>'Lopta: '+n, over:'Kraj!', ot:'Produžetak!', otSub:n=>'Pobeđuje ko prvi da '+n+' poena', otShort:'PROD.', to:n=>'DO '+n,
-    three:'Trojka!', basket:'Koš!', dunk:'Zakucavanje!', layup:'Polaganje!', out:'Aut!', shotClock:'Istekao napad!',
+    three:'Trojka!', basket:'Koš!', dunk:'Zakucavanje!', layup:'Polaganje!', out:'Aut!', shotClock:'Istekao napad!', threeSec:'3 sekunde u reketu!',
+    foul:'Faul!', andOne:'Koš i faul!', foulNo:n=>'Faul broj '+n+', napad kreće ispočetka', ftN:n=>n===1?'1 slobodno bacanje':n+' slobodna bacanja', ftKeep:' i lopta', ftLate:'ISTEKLO 5 SEKUNDI!',
+    ftNo:a=>a[1]>1?'Slobodno bacanje '+a[0]+' od '+a[1]:'Slobodno bacanje', laneAsk:n=>'Na koju stranu staješ? '+n, laneWait:'Odbrana bira stranu…', left:'Levo', right:'Desno',
     perfect:'SAVRŠENO', early:'RANO', late:'KASNO', covered:c=>c.she?', POKRIVENA':', POKRIVEN', airball:'NI OBRUČ!', blocked:'BLOKADA!', faked:c=>c.she?'PREVARENA!':'PREVAREN!',
     stolen:'UKRADENA LOPTA!', clearFirst:'PRVO IZA LINIJE', cleared:'MOŽE ŠUT!', rebound:'SKOK!', gotBall:'LOPTA!',
     tipClear:'Prvo iznesi loptu iza linije', tipShoot:'Drži SHOOT i pusti kad crta uđe u zeleno', tipDefend:'Stani između protivnika i koša',
@@ -365,12 +387,12 @@ const TXT = {
     tossHis:n=>'Promašaj! '+n+' bira…', tossHeNow:c=>c.name+(c.she?' je izabrala':' je izabrao')+' loptu sada', tossHeOt:c=>c.name+(c.she?' je izabrala':' je izabrao')+' loptu u produžetku',
     exitAsk:'Da li ste sigurni da želite da izađete?', yes:'Da', no:'Ne', aExit:'Izađi iz igre', exitHow:'Ovaj telefon ne dozvoljava igri da se sama zatvori. Izađi dugmetom Nazad ili prevuci prstom od dna ekrana nagore.',
     aLevel:n=>'Težina '+n+' od 4', aCup:'Osvojen turnir',
-    sOne:'Za 1 poen', sTwo:'Trojke', sReb:'Skokovi', sStl:'Ukradene lopte', sBlk:'Blokade',
+    sOne:'Za 1 poen', sTwo:'Trojke', sReb:'Skokovi', sStl:'Ukradene lopte', sBlk:'Blokade', sFt:'Slobodna bacanja', sFoul:'Faulovi',
     iTitle:'Dodaj XBasket na početni ekran?', iAdd:'Dodaj', iNo:'Ne sada', ver:'Verzija', newVer:'Stigla je nova verzija', refresh:'Osveži', iOk:'Razumem', iText:'Imaćeš XBasket ikonicu na telefonu, a igra će se otvarati preko celog ekrana.',
     iIos:'Dodirni dugme <b>Podeli</b> (Share, kvadrat sa strelicom) u pregledaču, pa izaberi <b>Dodaj na početni ekran</b> (Add to Home Screen).',
     iAndroid:'Otvori meni pregledača (<b>⋮</b>), pa izaberi <b>Dodaj na početni ekran</b> ili <b>Instaliraj aplikaciju</b>.',
     iPc:'Otvori igru na telefonu, pa dodirni ovu istu ikonicu. Na računaru klikni na ikonicu za instalaciju u adresnoj traci, ako je pregledač nudi.',
-    turn:'Okreni telefon', turnSub:'XBasket se igra sa položenim telefonom.', turnTap:'Dodirni ekran ili okreni telefon.', keyA:'Space ili K', keyB:'X ili L',
+    turn:'Okreni telefon', turnSub:'XBasket se igra sa položenim telefonom.', turnTap:'Dodirni ekran ili okreni telefon.', keyA:'Space ili K', keyB:'X ili L', keyC:'F',
     duo:'Igraj sa prijateljem', duoInv:'Pošalji mu link. Kad ga otvori, telefoni se sami spoje, na istom wifi-ju ili preko interneta. Šalji ga samo onome sa kim igraš.', duoSend:'Pošalji link', duoCopy:'Kopiraj link', duoCopied:'Link je kopiran.', duoCopyNo:'Kopiranje nije uspelo.', duoText:'Igraj XBasket sa mnom:',
     duoPrep:'Sačekaj trenutak…', duoWaitG:'Čekam da prijatelj otvori link…', duoWaitH:'Čekam prijatelja. Neka mu XBasket bude otvoren na ekranu.', duoLink:'Spajam telefone…', duoHisAsk:'Čekam da prijatelj odgovori na pitanje…', duoNoSig:'Nema veze sa internetom. Pokušavam ponovo…',
     duoCall:'Prijatelj te zove na meč', duoCallP:'Možete da igrate na istom wifi-ju ili preko interneta.', allow:'Dozvoli', skip:'Nastavi bez nje',
@@ -390,13 +412,16 @@ const TXT = {
     about:['A wall on defense, but slow.','The fastest, but weak on defense.','Dunks hard, but shoots poorly.','Steals the ball, but can\'t jump.','Deadly from deep, but slow.'],
     hShoot:'Hold the button and let go when the line is in the green. A basket is worth 1 point, a shot from behind the arc 2. Close to the hoop you dunk or lay it in.',
     hCross:'Switch hands in front of you, then drive past. Pick a side with the stick. Uses energy.',
-    hSteal:'Take the ball when you are close. If you miss, you slow down for a moment.', hBlock:'Jump to block your opponent\'s shot.',
+    hSteal:'Take the ball when you are close. A miss slows you down, and sometimes it is a foul.',
+    hFoul:'Stop the attack when you are close. From foul '+FOUL_BONUS+' it costs 2 free throws, from foul '+FOUL_BALL+' also the ball.', hKeyT:'3 SECONDS', hKey:'Stay in the paint with the ball any longer and your opponent gets it.', hBlock:'Jump to block your opponent\'s shot.',
     hJump:'Jump for a loose ball. Whoever touches it first gets it, in the air or on the floor.',
     hClearT:'CLEAR IT', hClear:'When the defense wins the ball, it has to take it behind the arc first.',
     hOutT:'OUT', hOut:'If you cross the court line with the ball, your opponent gets it.',
     hEndT:'WINNING', hEnd:'First to 21 wins, or whoever leads after 3 minutes. If it is tied, overtime is played to 2 points.',
     starts:n=>n+' starts', wins:n=>n+' wins', ball:n=>n+'\'s ball', over:'Game over!', ot:'Overtime!', otSub:n=>'First to '+n+' points wins', otShort:'OT', to:n=>'TO '+n,
-    three:'From downtown!', basket:'Bucket!', dunk:'Slam dunk!', layup:'Layup!', out:'Out of bounds!', shotClock:'Shot clock violation!',
+    three:'From downtown!', basket:'Bucket!', dunk:'Slam dunk!', layup:'Layup!', out:'Out of bounds!', shotClock:'Shot clock violation!', threeSec:'3-second violation!',
+    foul:'Foul!', andOne:'And one!', foulNo:n=>'Foul number '+n+', the attack starts over', ftN:n=>n===1?'1 free throw':n+' free throws', ftKeep:' and the ball', ftLate:'5-SECOND VIOLATION!',
+    ftNo:a=>a[1]>1?'Free throw '+a[0]+' of '+a[1]:'Free throw', laneAsk:n=>'Which side do you take? '+n, laneWait:'The defense picks a side…', left:'Left', right:'Right',
     perfect:'PERFECT', early:'EARLY', late:'LATE', covered:()=>', CONTESTED', airball:'AIR BALL!', blocked:'BLOCKED!', faked:()=>'FAKED OUT!',
     stolen:'STEAL!', clearFirst:'CLEAR IT FIRST', cleared:'CLEARED!', rebound:'REBOUND!', gotBall:'GOT IT!',
     tipClear:'Take the ball behind the arc first', tipShoot:'Hold SHOOT and let go when the line is in the green', tipDefend:'Stay between your opponent and the hoop',
@@ -407,12 +432,12 @@ const TXT = {
     tossHis:n=>'Missed! '+n+' chooses…', tossHeNow:c=>c.name+' chose the ball now', tossHeOt:c=>c.name+' chose the ball in overtime',
     exitAsk:'Are you sure you want to exit?', yes:'Yes', no:'No', aExit:'Exit the game', exitHow:'This phone does not let the game close itself. Use the Back button or swipe up from the bottom of the screen.',
     aLevel:n=>'Difficulty '+n+' out of 4', aCup:'Tournament won',
-    sOne:'1PT', sTwo:'2PT', sReb:'Rebounds', sStl:'Steals', sBlk:'Blocks',
+    sOne:'1PT', sTwo:'2PT', sReb:'Rebounds', sStl:'Steals', sBlk:'Blocks', sFt:'Free throws', sFoul:'Fouls',
     iTitle:'Add XBasket to your home screen?', iAdd:'Add', iNo:'Not now', ver:'Version', newVer:'A new version is ready', refresh:'Refresh', iOk:'Got it', iText:'You get an XBasket icon on your phone, and the game opens in full screen.',
     iIos:'Tap the <b>Share</b> button (the square with an arrow) in your browser, then choose <b>Add to Home Screen</b>.',
     iAndroid:'Open the browser menu (<b>⋮</b>), then choose <b>Add to Home screen</b> or <b>Install app</b>.',
     iPc:'Open the game on your phone and tap this same icon. On a computer, click the install icon in the address bar if your browser shows one.',
-    turn:'Turn your phone', turnSub:'XBasket is played in landscape.', turnTap:'Tap the screen or turn your phone.', keyA:'Space or K', keyB:'X or L',
+    turn:'Turn your phone', turnSub:'XBasket is played in landscape.', turnTap:'Tap the screen or turn your phone.', keyA:'Space or K', keyB:'X or L', keyC:'F',
     duo:'Play with a friend', duoInv:'Send them the link. When they open it, the phones connect on their own, on the same Wi-Fi or over the internet. Send it only to the person you play with.', duoSend:'Send link', duoCopy:'Copy link', duoCopied:'Link copied.', duoCopyNo:'Could not copy.', duoText:'Play XBasket with me:',
     duoPrep:'One moment…', duoWaitG:'Waiting for your friend to open the link…', duoWaitH:'Waiting for your friend. Ask them to keep XBasket open on the screen.', duoLink:'Connecting the phones…', duoHisAsk:'Waiting for your friend to answer a question…', duoNoSig:'No internet connection. Trying again…',
     duoCall:'Your friend invites you to a game', duoCallP:'You can play on the same Wi-Fi or over the internet.', allow:'Allow', skip:'Continue without it',
@@ -437,9 +462,9 @@ const word = t => !Array.isArray(t)?t:Array.isArray(t[0])?t.map(word).join(''):s
 const say = (k,v) => { const x=TXT[lang][k]; return typeof x==='function'?x(v):x; };
 
 const DIFFS = {
-  lako:    {react:.42, speed:.86, timing:.17, steal:.3,  block:.35, dribble:.35, line:.45},
-  srednje: {react:.27, speed:.94, timing:.10, steal:.5,  block:.6,  dribble:.5,  line:.7},
-  tesko:   {react:.15, speed:1,   timing:.06, steal:.75, block:.8,  dribble:.65, line:.9}
+  lako:    {hack:.10, stop:.1,  react:.42, speed:.86, timing:.17, steal:.3,  block:.35, dribble:.35, line:.45},
+  srednje: {hack:.07, stop:.35, react:.27, speed:.94, timing:.10, steal:.5,  block:.6,  dribble:.5,  line:.7},
+  tesko:   {hack:.05, stop:.7,  react:.15, speed:1,   timing:.06, steal:.75, block:.8,  dribble:.65, line:.9}
 };
 
 // turnir: četiri meča, svaki teži od prethodnog (treći je između srednjeg i teškog)
@@ -490,15 +515,15 @@ let muted = false;
 function makePlayer(ci, side){
   return {side, c:CHARS[ci], st:CHARS[ci].st, x:0, z:8, h:0, vx:0, vz:0, vh:0, yaw:0, face:0, run:0, hand:1,
     energy:100, charge:-1, hop:false, cross:null, burst:0, bx:0, bz:0, autoCd:0, stun:0, fell:1, slow:0, stealCd:0, stealAnim:0,
-    safe:0, follow:0, slam:0, landed:0, dunk:null, mood:'', celeb:null, bounce:0, pose:null};
+    safe:0, follow:0, slam:0, landed:0, dunk:null, mood:'', celeb:null, bounce:0, pose:null, foulIn:foulDraw()};
 }
-const newInput = () => ({mx:0, mz:0, a:false, aP:false, bP:false, far:false, rel:null});   // far: komande stižu sa drugog telefona, rel: kako je tamo pušten šut
-const newAI = d => ({d:DIFFS[d]||d, tick:0, mx:0, mz:0, plan:null, lane:1, hold:SWEET, tx:0, tz:5, saw:false, sawDunk:false, jumpIn:-1, rolled:false, ex:0, ez:0});
-const newStat = () => ({att:0, made:0, att3:0, made3:0, reb:0, stl:0, blk:0});
+const newInput = () => ({mx:0, mz:0, a:false, aP:false, bP:false, cP:false, far:false, rel:null});   // far: komande stižu sa drugog telefona, rel: kako je tamo pušten šut
+const newAI = d => ({d:DIFFS[d]||d, tick:0, mx:0, mz:0, plan:null, lane:1, hold:SWEET, wait:0, hackIn:-1, tx:0, tz:5, saw:false, sawDunk:false, jumpIn:-1, rolled:false, ex:0, ez:0});
+const newStat = () => ({att:0, made:0, att3:0, made3:0, reb:0, stl:0, blk:0, fta:0, ftm:0, foul:0});
 function newMatch(a, b, diff, demo){
   const first = Math.random()<.5 ? 0 : 1;               // u pravom meču odlučuje bacanje novčića, vidi startToss
   G = {demo, diff, time:0, phase:'ready', t:0, t0:1, clock:SHOT_CLOCK, game:GAME_TIME, timeUp:false, ot:false, otBase:[0,0],
-    score:[0,0], first, off:first, next:0, mustClear:false, winner:-1,
+    score:[0,0], first, off:first, next:0, mustClear:false, winner:-1, foul:-1, ft:null, paint:0,   // foul: ko je napravio faul na šutu koji još traje, ft: slobodna bacanja, paint: sekunde u reketu
     p:[makePlayer(a,0), makePlayer(b,1)], inp:[newInput(), newInput()],
     ai:[demo?newAI(diff):null, newAI(diff)],
     ball:{x:0,h:1,z:8,vx:0,vh:0,vz:0,rot:0,holder:-1}, shot:null, quiet:0, looseT:0, rim:false,
@@ -519,16 +544,18 @@ const spot = (side,off) => side===off ? {x:0,z:8.95} : {x:0,z:7.15};
 function resetBody(p){ Object.assign(p,{h:0,vx:0,vz:0,vh:0,charge:-1,hop:false,cross:null,burst:0,stun:0,slow:0,stealCd:0,stealAnim:0,safe:0,follow:0,slam:0,dunk:null,mood:'',celeb:null,landed:0}); }
 function checkBall(side){                                // napad kreće sa vrha, iza linije
   for(const p of G.p){ resetBody(p); Object.assign(p,spot(p.side,side)); p.face=p.yaw=p.side===side?0:Math.PI; }
-  G.off=G.touch=side; G.ball.holder=side; G.shot=null; G.clock=SHOT_CLOCK; G.rim=G.mustClear=false; G.phase='ready'; G.t=.6; G.count=G.countN=0;
+  G.off=G.touch=side; G.ball.holder=side; G.shot=null; G.clock=SHOT_CLOCK; G.rim=G.mustClear=false; G.foul=-1; G.ft=null; G.paint=0; G.phase='ready'; G.t=.6; G.count=G.countN=0;
 }
 function giveBall(side){
   const p=G.p[side], fresh=side!==G.off;
   if(fresh||G.rim) G.clock=SHOT_CLOCK;                   // novo vreme: uzela je odbrana, ili je lopta dodirnula obruč pa je uzeo bilo ko (kao u 3x3)
-  if(fresh){ G.off=side; G.mustClear=RULE_CLEAR && !beyondArc(p); } G.rim=false;
+  if(fresh){ G.off=side; G.mustClear=RULE_CLEAR && !beyondArc(p); } G.rim=false; G.paint=0;
   G.touch=G.ball.holder=side; G.phase='play'; G.shot=null; p.bounce=0; p.safe=.45; p.cross=null; p.charge=-1; p.burst=0;
 }
 function loosen(vx,vh,vz,quiet,rim){                      // rim: dodirnula je obruč
-  const b=G.ball; G.rim=!!rim; b.holder=-1; b.vx=vx; b.vh=vh; b.vz=vz;
+  const b=G.ball, F=G.ft, three=!!G.shot&&G.shot.pts===2; G.rim=!!rim; G.paint=0; b.holder=-1; b.vx=vx; b.vh=vh; b.vz=vz;
+  if(G.foul>=0) return freeThrows(other(G.foul),three?2:1,'foul');      // promašen šut uz faul
+  if(F){ if(F.i+1<F.n||F.keep) return ftNext(); G.ft=null; }            // promašeno poslednje bacanje: lopta je živa
   G.phase='loose'; G.quiet=quiet; G.looseT=0; G.shot=null;
   for(const a of G.ai) if(a){ a.rolled=false; a.tick=0; }
 }
@@ -544,7 +571,7 @@ function turnover(what){                                 // lopta ide odbrani, a
 }
 function win(side){
   if(G.tour&&side===0) tourWon();
-  G.winner=side; G.phase='over'; G.endT=G.p[side].celeb?3.6:2.4; G.ball.holder=-1; G.mustClear=false;
+  G.winner=side; G.foul=-1; G.ft=null; G.paint=0; G.phase='over'; G.endT=G.p[side].celeb?3.6:2.4; G.ball.holder=-1; G.mustClear=false;
   for(const p of G.p){ p.charge=-1; p.cross=null; p.burst=0; p.dunk=null; }
   G.p[side].mood='happy'; G.p[other(side)].mood='sad'; G.hype=1;
   banner(['over'],['wins',G.p[side].c.name],TEAM[side]); sfx.buzzer(); sfx.cheer();
@@ -555,16 +582,18 @@ function timeOver(){                                     // istekla su 3 minuta
   deadBall(other(G.first),['ot'],['otSub',OT_POINTS],CREAM,2.6); G.otStart=!G.demo;  // počinje ko nije počeo meč
 }
 function scoreBasket(side,pts,what){                    // what: three, basket, dunk ili layup
-  const p=G.p[side], b=G.ball, st=G.stat[side];
-  G.score[side]+=pts; st.made++; if(pts===2) st.made3++;
+  const p=G.p[side], b=G.ball, st=G.stat[side], F=G.ft;
+  G.score[side]+=pts; if(F) st.ftm++; else { st.made++; if(pts===2) st.made3++; }
   Object.assign(b,{x:HX,z:HZ-.02,vx:0,vz:0,vh:-2.4,holder:-1});
   G.net=1; G.hype=1; sfx.swish(); sfx.cheer(); buzz(side===0?40:15,side===1?40:15);
   burst(HX,RIM_H,HZ,TEAM[side],16); floatText(HX+.9,RIM_H+.5,HZ,'+'+pts,TEAM[side],58);
-  const kind = pts===2 ? 'three' : what==='dunk' ? (Math.random()<.5?'biceps':'strut') : '';
+  const kind = F ? '' : pts===2 ? 'three' : what==='dunk' ? (Math.random()<.5?'biceps':'strut') : '';
   if(kind){ p.celeb={type:kind,t:0,arm:Math.random()<.5?1:-1}; G.zp=side; }
   if(G.ot ? G.score[side]-G.otBase[side]>=OT_POINTS : G.score[side]>=WIN_SCORE) return win(side);
+  if(F) return ftNext();
   if(G.timeUp && !G.ot) return timeOver();
-  deadBall(other(side),[what],'',TEAM[side],kind?3.7:2); if(kind) G.hold=2.5;
+  if(G.foul>=0) freeThrows(side,1,'andOne',kind?3.7:2); else deadBall(other(side),[what],'',TEAM[side],kind?3.7:2);
+  if(kind) G.hold=2.5;
   p.mood='happy'; G.p[other(side)].mood='sad';
 }
 
@@ -589,10 +618,10 @@ function shotBall(c){                                    // put lopte u rukama t
 function releaseShot(p,sure){                              // sure: da li je na drugom telefonu crta bila u zelenom
   const d=hoopDist(p), c=contestOn(p), two=beyondArc(p), pts=two?2:1;
   const e=p.charge-SWEET, off=Math.abs(e), gw=greenHalf(p), base=baseChance(p,d), green=sure===undefined?off<=gw:sure;
-  const chance = base*clamp(1-(off-gw)/.3,.06,1)*(1-c*.65);
+  const F=G.ft, chance = base*clamp(1-(off-gw)/.3,.06,1)*(1-c*.65)*(G.foul<0?1:.6);   // udarac po ruci smeta, ali ne i savršenom šutu
   let out = green||Math.random()<chance ?          // pušteno u zelenom uvek ulazi, osim ako ga odbrana blokira
     (Math.random()<(green?.8:.4)?'swish':'roll') : 'rim';
-  if(out==='rim' && !green && Math.random()<clamp((off-.22)*4,0,.9)) out='air';
+  if(out==='rim' && !green && !F && Math.random()<clamp((off-.22)*4,0,.9)) out='air';
 
   const [ux,uz]=toHoop(p), b=G.ball; let tx=HX, tz=HZ, th=RIM_H, kind='';
   if(out==='roll'){ const a=rand(0,6.28); tx+=Math.sin(a)*.15; tz+=Math.cos(a)*.15; th+=BALL_R; }
@@ -608,9 +637,9 @@ function releaseShot(p,sure){                              // sure: da li je na 
   Object.assign(b,{x:sx,h:Math.max(sh,p.h+1.5),z:sz,holder:-1});
   b.vx=(tx-b.x)/T; b.vz=(tz-b.z)/T; b.vh=(th-b.h+.5*GRAV_B*T*T)/T;
   G.shot={by:p.side,t:0,T,out,kind,pts,tx,tz,th,ux,uz,d,stage:0};
-  G.phase='shot';
-  const st=G.stat[p.side]; st.att++; if(two) st.att3++;
-  p.charge=-1; p.follow=.75; p.face=angleTo(ux,uz); if(p.h<=0){ p.vh=2.4; p.h=.001; } p.hop=false;
+  if(!F) G.phase='shot';
+  const st=G.stat[p.side]; if(F) st.fta++; else { st.att++; if(two) st.att3++; }
+  p.charge=-1; p.follow=.75; p.face=angleTo(ux,uz); if(p.h<=0&&!F){ p.vh=2.4; p.h=.001; } p.hop=false;
   sfx.throwBall();
   if(!G.demo && (p.side===0||G.duo)){
     if(p.side===0) G.hint.shoot=true;
@@ -620,7 +649,7 @@ function releaseShot(p,sure){                              // sure: da li je na 
 function stepShot(dt){
   const b=G.ball, S=G.shot, o=G.p[other(S.by)];
   S.t+=dt; b.vh-=GRAV_B*dt; b.x+=b.vx*dt; b.z+=b.vz*dt; b.h+=b.vh*dt; b.rot-=dt*7;
-  if(S.stage===0 && S.t<.4 && o.h>.12 && o.stun<=0){     // blokada: ruka stigne do lopte
+  if(S.stage===0 && S.t<.4 && o.h>.12 && o.stun<=0 && !G.ft && G.foul<0){     // blokada: ruka stigne do lopte
     const [hx,hh,hz]=local(o,0,REACH,.2);
     if(Math.hypot(b.x-hx,b.h-hh,b.z-hz)<.2+.055*o.st.def) return blocked(o,S.ux,S.uz);
   }
@@ -661,7 +690,7 @@ function stepDunk(p,dt){
   const k=clamp(D.t/D.T,0,1);
   p.x=lerp(D.x0,D.x1,k); p.z=lerp(D.z0,D.z1,k); p.h=lerp(D.h0,D.h1,k)+Math.sin(k*Math.PI)*.22;
   turn(p,dt);
-  if(!D.tried && k>.3 && o.h>.12 && o.stun<=0 && Math.hypot(o.x-p.x,o.z-p.z,(o.h-p.h)*.7)<.75+.09*o.st.def){
+  if(!D.tried && G.foul<0 && k>.3 && o.h>.12 && o.stun<=0 && Math.hypot(o.x-p.x,o.z-p.z,(o.h-p.h)*.7)<.75+.09*o.st.def){
     D.tried=true;
     if(Math.random()<.33+.09*(o.st.def-3)-.05*(p.st.jmp-3)){
       holdBall(p,0); p.dunk=null; p.vh=0; p.stun=.35; const [ux,uz]=toHoop(p); return blocked(o,ux,uz);
@@ -669,7 +698,7 @@ function stepDunk(p,dt){
   }
   if(k<1) return;
   p.dunk=null; p.vh=-.3; p.slam=.35;
-  if(Math.random()<(D.slam?.95:.88)-D.contest*.5-(D.tried?.12:0)){
+  if(Math.random()<(D.slam?.95:.88)-D.contest*.5-(D.tried?.12:0)-(G.foul<0?0:.4)){
     if(D.slam){ G.shake=12; sfx.dunk(); }
     scoreBasket(p.side,1,D.slam?'dunk':'layup');
   } else {
@@ -704,11 +733,13 @@ function stepCross(p,inp,dt){
 }
 
 /* ---- krađa i sudar tela ---- */
+const foulDraw = () => 2+Math.floor(Math.random()*14);   // na kom pritisku na krađu iz blizine sudija svira faul: od 2 do 15, svaki put novo
 function trySteal(p){
+  if(canFoul(p) && --p.foulIn<=0) return callFoul(p);
   const o=G.p[other(p.side)], g=gapOf(p,o); p.stealCd=.85; p.stealAnim=.26; p.face=angleTo(o.x-p.x,o.z-p.z);
   if(p.side===0) G.hint.defend=true;
   let ch=0;
-  if(g<1.5 && o.h<.2 && !o.dunk && o.safe<=0){
+  if(g<FOUL_REACH && o.h<.2 && !o.dunk && o.safe<=0){
     ch=.27+.11*(p.st.stl-o.st.drb)+(o.charge>=0?.08:0); if(o.cross||o.burst>0) ch*=.25; ch=clamp(ch,.04,.7);
   }
   if(Math.random()<ch){
@@ -729,6 +760,12 @@ function fence(p,pad){ p.x=clamp(p.x,-HALF_W-pad,HALF_W+pad); p.z=clamp(p.z,-pad
 
 /* ---- jedan igrač, jedan korak ---- */
 function turn(p,dt){ let d=(p.face-p.yaw)%(2*Math.PI); if(d>Math.PI) d-=2*Math.PI; if(d<-Math.PI) d+=2*Math.PI; p.yaw+=d*Math.min(1,dt*13); }
+function charging(p,inp,dt){                             // šut u toku, i u igri i sa linije slobodnih bacanja
+  p.charge+=dt/CHARGE_TIME;
+  if(p.charge>=.42 && p.h<=0 && !p.hop && !G.ft){ p.hop=true; p.vh=3.7; p.h=.001; }
+  const R=inp.rel, go=inp.far ? R||G.clock<=0||p.charge>=1.25 : !inp.a||p.charge>=1||G.clock<=0;   // prijatelju se šut meri na njegovom telefonu, pa se čeka da stigne
+  if(go){ p.charge=R?clamp(R.c,0,1):Math.min(1,p.charge); inp.rel=null; releaseShot(p,R?R.green:undefined); }
+}
 function stepPlayer(p,inp,dt){
   const has=G.ball.holder===p.side, o=G.p[other(p.side)], ai=G.ai[p.side];
   p.energy=Math.min(100,p.energy+(has?11:20)*dt);
@@ -738,12 +775,8 @@ function stepPlayer(p,inp,dt){
   const free=p.stun<=0, ground=p.h<=0, m0=Math.hypot(inp.mx,inp.mz), n=m0>1?m0:1, mx=inp.mx/n, mz=inp.mz/n, m=Math.min(1,m0);
   if(free && has && G.phase==='play'){
     if(p.cross) stepCross(p,inp,dt);
-    else if(p.charge>=0){
-      p.charge+=dt/CHARGE_TIME;
-      if(p.charge>=.42 && ground && !p.hop){ p.hop=true; p.vh=3.7; p.h=.001; }
-      const R=inp.rel, go=inp.far ? R||G.clock<=0||p.charge>=1.25 : !inp.a||p.charge>=1||G.clock<=0;   // prijatelju se šut meri na njegovom telefonu, pa se čeka da stigne
-      if(go){ p.charge=R?clamp(R.c,0,1):Math.min(1,p.charge); inp.rel=null; releaseShot(p,R?R.green:undefined); }
-    } else if(inp.aP && ground){
+    else if(p.charge>=0) charging(p,inp,dt);
+    else if(inp.aP && ground){
       if(G.mustClear){ if(G.warnT<=0){ G.warnT=.8; note(p.side,p.x,2.3,p.z,['clearFirst'],CREAM,32); sfx.miss(); } }
       else if(hoopDist(p)<dunkRange(p)) return startDunk(p);
       else { p.charge=0; p.hop=false; p.burst=0; }
@@ -755,7 +788,8 @@ function stepPlayer(p,inp,dt){
   }
   if(free && !has){
     if(inp.aP && ground && p.slow<=0 && G.phase!=='ready'){ p.vh=jumpSpeed(p); p.h=.001; sfx.jump(); if(p.side===0) G.hint.defend=true; }
-    if(inp.bP && G.phase==='play' && G.ball.holder===o.side && p.stealCd<=0) trySteal(p);
+    if(inp.cP && canFoul(p)) callFoul(p);
+    else if(inp.bP && G.phase==='play' && G.ball.holder===o.side && p.stealCd<=0 && G.foul<0) trySteal(p);
   }
 
   let sp=(3.05+.42*p.st.spd)*(has?.95:1)*(ai?ai.d.speed:1);
@@ -861,6 +895,52 @@ function stepToss(dt){                                   // vraća true kad treb
   if(was!==T.step+T.first+T.left) paintToss();
 }
 
+/* ---- faulovi i slobodna bacanja, po uzoru na član 7 pravila 3x3 ---- */
+const canFoul = p => { const o=G.p[other(p.side)]; return G.phase==='play'&&G.ball.holder===o.side&&G.foul<0&&!G.timeUp&&p.stun<=0&&gapOf(p,o)<FOUL_REACH; };
+function callFoul(p){
+  const o=G.p[other(p.side)], n=++G.stat[p.side].foul; p.foulIn=foulDraw(); p.stealCd=.85; p.stealAnim=.26; p.face=angleTo(o.x-p.x,o.z-p.z); G.paint=0;
+  sfx.whistle(); buzz(40); floatText(o.x,o.h+2.4,o.z,['foul'],TEAM[p.side],40);
+  if(o.charge>=0||o.dunk){ G.foul=p.side; return; }      // krenuo je u šut: šut ide do kraja, a satovi stoje
+  if(n>=FOUL_BONUS) return freeThrows(o.side,2,'foul');
+  deadBall(o.side,['foul'],['foulNo',n],TEAM[o.side]);   // napad kreće ispočetka, sa vrha i sa novim vremenom
+}
+function freeThrows(by,n,title,T){
+  const c=G.stat[other(by)].foul, keep=c>=FOUL_BALL; if(c>=FOUL_BONUS) n=2; G.foul=-1;
+  G.ft={by,n,i:0,keep,side:0,free:false,t:0,step:'aim'}; deadBall(by,[title],keep?[['ftN',n],['ftKeep']]:['ftN',n],TEAM[by],T||2);
+}
+const ftSpot = p => p.side===G.ft.by ? {x:0,z:FT_Z} : G.ft.side ? {x:G.ft.side*2.8,z:3.1} : {x:0,z:3.4};
+function startFt(){
+  const F=G.ft, s=G.p[F.by]; for(const p of G.p) resetBody(p); Object.assign(s,ftSpot(s)); s.face=0;
+  G.off=G.touch=G.ball.holder=F.by; G.shot=null; G.clock=FT_TIME; G.rim=G.mustClear=false; G.phase='ft'; F.t=0;
+}
+function lane(k){ const F=G.ft; if(!F||F.side||!k) return; F.side=k; F.t=0; }      // odbrana staje levo (-1) ili desno (1) od koša
+function stepLane(){
+  const F=G.ft, d=other(F.by), i=G.inp[d]; if(F.side) return;
+  if(G.ai[d]){ if(G.phase==='ft'||G.t<G.t0-1) lane(Math.random()<.5?-1:1); return; }
+  if(Math.abs(i.mx)<.3) F.free=true; else if(F.free&&Math.abs(i.mx)>.6) return lane(Math.sign(i.mx));   // palica se računa tek kad se posle zvižduka pusti
+  if(G.phase==='ft'&&F.t>=FT_PICK) lane(Math.random()<.5?-1:1);
+}
+function stepFt(dt){
+  const F=G.ft, s=G.p[F.by], d=G.p[other(F.by)], inp=G.inp[F.by], b=G.ball; F.t+=dt; stepLane();
+  for(const p of G.p) for(const k of ['stun','follow','slam','landed','stealAnim','stealCd','slow']) if(p[k]>0) p[k]=Math.max(0,p[k]-dt);
+  { const q=ftSpot(d), dx=q.x-d.x, dz=q.z-d.z, m=Math.hypot(dx,dz), v=m>.05?Math.min(5.5,m*7):0; d.vx=v&&dx/m*v; d.vz=v&&dz/m*v; d.face=m>.5?angleTo(dx,dz):angleTo(...toHoop(d)); }
+  s.vx=s.vz=0; s.face=0; moveBody(d,dt); moveBody(s,dt);
+  if(G.shot) return stepShot(dt);
+  if(F.step==='back'){                                   // lopta se vraća šuteru za sledeće bacanje
+    flyBall(dt); if(F.t>.9){ const k=clamp(dt/Math.max(1.25-F.t,dt),0,1), [x,h,z]=local(s,.38,.84,.2); b.x=lerp(b.x,x,k); b.h=lerp(b.h,h,k); b.z=lerp(b.z,z,k); b.vx=b.vh=b.vz=0; }
+    if(F.t>=1.25){ b.holder=F.by; F.step='aim'; F.t=0; G.clock=FT_TIME; } return;
+  }
+  holdBall(s,dt); if(!F.side) return;                    // prvo odbrana bira stranu
+  if(G.ai[F.by]) thinkFt(G.ai[F.by],s,inp);
+  G.clock=Math.max(0,G.clock-dt);
+  if(s.charge>=0) charging(s,inp,dt); else if(inp.aP) s.charge=0;
+  else if(G.clock<=0){ G.stat[F.by].fta++; sfx.whistle(); floatText(s.x,2.4,s.z,['ftLate'],CREAM,34); G.ball.holder=-1; ftNext(); }
+}
+function ftNext(){                                       // sledeće bacanje, ili kraj: lopta protivniku, a od FOUL_BALL faulova opet istom
+  const F=G.ft; F.i++; F.t=0; G.shot=null; if(F.i<F.n){ F.step='back'; G.phase='ft'; return; }
+  const next=F.keep?F.by:other(F.by); G.ft=null; deadBall(next,'',['ball',G.p[next].c.name],TEAM[next],1.5);
+}
+
 /* ---- glavni korak igre ---- */
 const isLive = () => G.phase==='play'||G.phase==='shot'||G.phase==='loose';
 function stepCount(dt){                                  // 3, 2, 1: vreme stoji dok igrač namesti prste
@@ -868,7 +948,7 @@ function stepCount(dt){                                  // 3, 2, 1: vreme stoji
   if((G.count-=dt)<=0){ G.count=0; if(G.phase==='ready') G.phase='play'; sfx.go(); }
   if(G.phase==='ready') return false;                    // pred početak igrači stoje u stavu, a napadač tapka loptu
   if(G.banner&&(G.banner.t+=dt)>G.banner.T) G.banner=null;
-  for(const i of G.inp){ i.aP=false; i.bP=false; }
+  for(const i of G.inp) i.aP=i.bP=i.cP=false;
   return true;                                           // posle pauze je sve zamrznuto, i lopta u vazduhu
 }
 function countIn(){                                      // nastavak posle pauze
@@ -885,6 +965,7 @@ function update(dt){
   } else if(G.phase==='dead'||G.phase==='over') stepDead(dt);
   else if(G.phase==='cup') stepCup(dt);
   else if(G.phase==='toss') stepToss(dt);
+  else if(G.phase==='ft') stepFt(dt);
   else {
     stepClocks(dt);
     if(isLive()){
@@ -897,7 +978,7 @@ function update(dt){
     }
   }
   camera(dt);
-  G.inp.forEach((i,n)=>{ i.aP=i.bP=false; if(i.rel&&G.p[n].charge<0) i.rel=null; });
+  G.inp.forEach((i,n)=>{ i.aP=i.bP=i.cP=false; if(i.rel&&G.p[n].charge<0) i.rel=null; });
 }
 function camera(dt){                                     // približavanje i poze likova; radi i na telefonu koji samo prikazuje meč
   { const C=G.p[G.zp].celeb, on=G.phase==='cup'?.6:C&&C.t>0&&!calm?1:0; G.zoom+=(on-G.zoom)*Math.min(1,dt*(on?5:9)); }   // kamera priđe tokom proslave
@@ -905,7 +986,7 @@ function camera(dt){                                     // približavanje i poz
   for(const p of G.p) blendPose(p,dt);
 }
 function stepClocks(dt){
-  const h=G.ball.holder, p=h>=0?G.p[h]:null;
+  const h=G.ball.holder, p=h>=0?G.p[h]:null; if(G.foul>=0) return;      // posle zvižduka satovi stoje, šut ide do kraja
   if(!G.ot && !G.timeUp){
     G.game=Math.max(0,G.game-dt);
     if(G.game<=0){ if(G.phase==='shot'||(p&&p.dunk)) G.timeUp=true; else return timeOver(); }   // lopta u vazduhu se računa
@@ -917,12 +998,14 @@ function stepClocks(dt){
 }
 function stepPlay(dt){
   const p=G.p[G.ball.holder]; holdBall(p,dt);
+  if(Math.abs(p.x)>=KEY_X||p.z>=KEY_Z) G.paint=0;        // reket: broji se samo sa loptom u rukama, a šut koji je počeo se pušta do kraja
+  else if(p.charge<0&&!p.dunk){ const n=Math.floor(G.paint); G.paint+=dt; if(G.paint>=KEY_TIME) return turnover('threeSec'); if(Math.floor(G.paint)>n) sfx.tick(); }
   if(G.mustClear && beyondArc(p)){ G.mustClear=false; if(p.side===0) G.hint.clear=true; sfx.clear(); floatText(p.x,2.3,p.z,['cleared'],TEAM[p.side],30); }
 }
 function stepDead(dt){
-  flyBall(dt);
+  flyBall(dt); if(G.ft) stepLane();
   const over=G.phase==='over'; if(!over) G.t-=dt;
-  if(!over && G.inp[G.duo?other(G.next):0].aP && G.t<G.t0-.5) G.t=Math.min(G.t,G.t0-G.hold);   // dodir na dugme preskače proslavu; udvoje samo onaj ko slavi
+  if(!over && G.inp[!G.duo?0:G.ft?G.next:other(G.next)].aP && G.t<G.t0-.5) G.t=Math.min(G.t,G.t0-G.hold);   // dodir na dugme preskače proslavu; udvoje samo onaj ko slavi
   for(const p of G.p){
     for(const k of ['stun','follow','slam','landed','stealAnim']) p[k]=Math.max(0,p[k]-dt);
     if(p.celeb && (over||G.t>G.t0-G.hold)){              // proslava: okrene se ka nama
@@ -933,7 +1016,7 @@ function stepDead(dt){
     p.celeb=null;
     if(over){ p.vx*=.93; p.vz*=.93; if(p.mood==='happy'&&p.h<=0){ p.vh=3; p.h=.001; } if(p.h<=0) p.face=Math.PI; }
     else if(G.t<G.t0-G.hold){                                // posle kratkog slavlja trče na svoja mesta
-      const s=spot(p.side,G.next), dx=s.x-p.x, dz=s.z-p.z, d=Math.hypot(dx,dz), v=Math.min(9,d/Math.max(.08,G.t)*1.3);
+      const s=G.ft?ftSpot(p):spot(p.side,G.next), dx=s.x-p.x, dz=s.z-p.z, d=Math.hypot(dx,dz), v=Math.min(9,d/Math.max(.08,G.t)*1.3);
       p.mood=''; if(d>.06){ p.vx=dx/d*v; p.vz=dz/d*v; p.face=d>.5?angleTo(dx,dz):p.side===G.next?0:Math.PI; } else { p.vx=p.vz=0; p.face=p.side===G.next?0:Math.PI; }
     } else { p.vx*=.94; p.vz*=.94; }
     moveBody(p,dt);
@@ -944,6 +1027,7 @@ function stepDead(dt){
     b.x=lerp(b.x,x,k); b.h=lerp(b.h,h,k); b.z=lerp(b.z,z,k); b.vx=b.vh=b.vz=0;
   }
   if(G.t<=0){
+    if(G.ft) return startFt();
     const left=G.keep; checkBall(G.next); if(left) G.clock=left;
     if(G.otStart){ G.otStart=false; G.count=COUNTDOWN; startBanner(['ot'],['starts',G.p[G.off].c.name],G.off); }
   }
@@ -997,6 +1081,7 @@ function attack(A,D,p,o,inp,now){
   const shoot=()=>{ inp.aP=true; inp.a=true; A.hold=clamp(SWEET+gauss()*D.timing,.32,1); A.mx=A.mz=inp.mx=inp.mz=0; };
   const drive=w=>steer(A,inp,tx-tz*A.lane*w,tz+tx*A.lane*w);
   if(d<dunkRange(p)*.95){ inp.aP=true; return drive(0); }
+  if(G.paint>KEY_TIME-1.1) return shoot();               // da ne ostane predugo u reketu
   if(G.clock<2&&d<9.5||(G.game<1.2&&!G.ot)) return shoot();
   if(A.plan==='far'){
     if(far&&d<8.1&&(!guarded||Math.random()<.3)) return shoot();
@@ -1019,11 +1104,17 @@ function defend(A,D,p,o,inp,now,dt){
   const [tx,tz]=toHoop(o), d=hoopDist(o), g=gapOf(p,o); inp.a=false;
   if(now){ const room=Math.min(d-.4, d>8.6?1.6:rand(.95,1.3)); A.tx=o.x+tx*room-tz*o.hand*.18; A.tz=o.z+tz*room+tx*o.hand*.18; }
   goTo(p,inp,A.tx,A.tz,.12);
-  if(o.charge>=0){ if(!A.saw){ A.saw=true; A.jumpIn=Math.random()<D.block?D.react+rand(.08,.3):-1; } }
-  else if(o.dunk){ if(!A.sawDunk){ A.sawDunk=true; A.jumpIn=Math.random()<D.block?D.react*.5+.01:-1; } }
-  else { A.saw=A.sawDunk=false; A.jumpIn=-1; }
+  if(o.charge>=0){ if(!A.saw){ A.saw=true; A.jumpIn=Math.random()<D.block?D.react+rand(.08,.3):-1; A.hackIn=Math.random()<D.hack?D.react:-1; } }
+  else if(o.dunk){ if(!A.sawDunk){ A.sawDunk=true; A.jumpIn=Math.random()<D.block?D.react*.5+.01:-1; A.hackIn=Math.random()<D.hack?D.react*.5+.01:-1; } }
+  else { A.saw=A.sawDunk=false; A.jumpIn=A.hackIn=-1; }
+  if(A.hackIn>0&&(A.hackIn-=dt)<=0) inp.cP=true;         // zakasni i udari po ruci
+  if(o.charge<0&&!o.dunk&&d<4.5&&d<hoopDist(p)-.2&&!G.mustClear&&G.stat[p.side].foul<FOUL_BONUS-1&&Math.random()<D.stop*dt) inp.cP=true;   // pretrčan je: namerno prekida prodor dok faulovi ne koštaju
   if(A.jumpIn>0&&(A.jumpIn-=dt)<=0&&g<2) inp.aP=true;
   if(g<1.35&&p.stealCd<=0&&o.charge<0&&Math.random()<D.steal*(.4+.2*p.st.stl)*dt) inp.bP=true;
+}
+function thinkFt(A,p,inp){
+  if(p.charge>=0){ inp.a=p.charge<A.hold; return; } inp.a=false; if(!A.wait) A.wait=rand(.7,1.5);
+  if(G.ft.t>A.wait){ A.wait=0; inp.aP=inp.a=true; A.hold=clamp(SWEET+gauss()*A.d.timing,.32,1); }
 }
 function rebound(A,D,p,inp,now,dt){
   const b=G.ball; inp.a=false;
@@ -1565,20 +1656,21 @@ function drawMeter(p){                         // merač šuta pored igrača
   ctx.fillStyle='#57e36b'; ctx.fillRect(x-8,y+H*(1-SWEET-gw),16,H*gw*2);
   ctx.fillStyle='#fff'; ctx.fillRect(x-17,y+H*(1-p.charge)-2.5,34,5);
 }
-function drawPanel(){                          // semafor u uglu
+function drawPanel(){                          // semafor u uglu; crtice ispod imena su faulovi, narandžasta donosi 2 bacanja, a crvena i loptu
   const x=-V.w/2+16+V.safe, y=-V.oy+14, w=318;
-  rr(ctx,x,y,w,104,10); ctx.fillStyle='rgba(14,26,32,.93)'; ctx.fill(); ctx.strokeStyle='#64898d'; ctx.lineWidth=4; ctx.stroke();
+  rr(ctx,x,y,w,122,10); ctx.fillStyle='rgba(14,26,32,.93)'; ctx.fill(); ctx.strokeStyle='#64898d'; ctx.lineWidth=4; ctx.stroke();
   ctx.textBaseline='alphabetic';
   for(const i of [0,1]){
-    const yy=y+44+i*46; ctx.fillStyle=TEAM[i]; ctx.fillRect(x+12,yy-28,6,32);
-    ctx.textAlign='left'; ctx.font=font(28); ctx.fillText(G.p[i].c.name.toUpperCase(),x+27,yy,104);
+    const yy=y+42+i*56; ctx.fillStyle=TEAM[i]; ctx.fillRect(x+12,yy-28,6,43);
+    for(let n=1;n<=FOUL_BALL;n++){ ctx.fillStyle=n>G.stat[i].foul?'rgba(100,137,141,.38)':n>=FOUL_BALL?'#ff5a36':n>=FOUL_BONUS?'#ffb02e':CREAM; ctx.fillRect(x+27+(n-1)*17,yy+7,13,8); }
+    ctx.textAlign='left'; ctx.fillStyle=TEAM[i]; ctx.font=font(28); ctx.fillText(G.p[i].c.name.toUpperCase(),x+27,yy,104);
     ctx.textAlign='right'; ctx.fillStyle=CREAM; ctx.font=font(42); ctx.fillText(G.score[i],x+192,yy+4);
     if(G.ball.holder===i) oval(ctx,x+142,yy-10,6,6,TEAM[i]);
   }
-  ctx.fillStyle='#64898d'; ctx.fillRect(x+206,y+14,2,76); ctx.textAlign='center';
+  ctx.fillStyle='#64898d'; ctx.fillRect(x+206,y+16,2,90); ctx.textAlign='center';
   const sec=Math.ceil(G.game), low=!G.ot&&G.game<=15;
-  ctx.fillStyle=low?'#ff5a36':'#ffb02e'; ctx.font=font(G.ot?32:44); ctx.fillText(G.ot?say('otShort'):Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'),x+262,y+53);
-  ctx.fillStyle='#a9c2bd'; ctx.font=font(22); ctx.fillText(say('to',G.ot?OT_POINTS:WIN_SCORE),x+262,y+86);
+  ctx.fillStyle=low?'#ff5a36':'#ffb02e'; ctx.font=font(G.ot?32:44); ctx.fillText(G.ot?say('otShort'):Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'),x+262,y+61);
+  ctx.fillStyle='#a9c2bd'; ctx.font=font(22); ctx.fillText(say('to',G.ot?OT_POINTS:WIN_SCORE),x+262,y+96);
 }
 function closeUp(){                            // približi igrača koji slavi, bez izlaska van slike
   const p=G.p[G.zp], [fx,fy]=P(p.x,1.3+p.h*.5,p.z); zoomOn(fx,fy,1+G.zoom*1.05,G.zoom,330);
@@ -1592,6 +1684,7 @@ function render(){
   const k=calm?0:G.shake, coin=G.toss&&G.toss.z>0;
   if(G.zoom<.01&&!coin){ ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(bg,0,0); toWorld(ctx,rand(-k,k)*.6,rand(-k,k)*.6); }
   else { toWorld(ctx); if(coin) coinView(); else closeUp(); ctx.drawImage(bg,-V.ox,-V.oy,V.w,V.h); if(coin) paintCourt(ctx); }   // uz novčić se linije crtaju ponovo, da budu oštre
+  if(G.paint>.4){ ctx.globalAlpha=.12+.3*G.paint/KEY_TIME; poly(ctx,[[-KEY_X,0],[KEY_X,0],[KEY_X,KEY_Z],[-KEY_X,KEY_Z]],'#ff3b1e'); ctx.globalAlpha=1; }   // reket pocrveni što se duže stoji
   drawFans(G.time); drawHoopBack();
   const b=G.ball;
   if(G.mustClear){                             // linija svetli dok lopta ne izađe iza nje
@@ -1614,7 +1707,8 @@ function render(){
     if(p.charge>=0&&p.side===0&&!G.demo) drawMeter(p);
     if(p.stun>0){ const q=P(p.x,p.h+2.05*p.c.k,p.z); for(let i=0;i<3;i++){ const a=G.time*7+i*2.1; oval(ctx,q[0]+Math.cos(a)*.32*s,q[1]+Math.sin(a)*7,5,5,'#ffe27a',INK,2); } }
   }
-  if(!G.demo&&isLive()||G.phase==='ready'&&!G.demo){
+  if(G.paint>=1&&b.holder>=0&&!G.demo){ const p=G.p[b.holder], q=P(p.x,p.h+2.75,p.z); outlined(String(Math.ceil(KEY_TIME-G.paint)),q[0],q[1],54,'#ff5a36'); }
+  if(!G.demo&&(isLive()||G.phase==='ready'||G.phase==='ft')){
     const p=G.p[0], q=P(p.x,p.h+2.3,p.z), y=q[1]+Math.sin(G.time*5)*3;
     if(p.charge<0&&!p.dunk){ ctx.fillStyle=TEAM[0]; ctx.strokeStyle=INK; ctx.lineWidth=4; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(q[0]-11,y-14); ctx.lineTo(q[0]+11,y-14); ctx.lineTo(q[0],y); ctx.closePath(); ctx.stroke(); ctx.fill(); }
   }
@@ -1630,6 +1724,7 @@ function render(){
     const n=Math.ceil(G.count), f=n-G.count, k=calm?.5:1-.92*f*f; ctx.save(); ctx.translate(0,356); ctx.scale(k,k); ctx.globalAlpha=clamp((1-f)*6,0,1);
     outlined(String(n),0,99,250,TEAM[1],30); ctx.restore();
   }
+  if(!G.demo&&G.phase==='ft'&&G.ft){ const F=G.ft; if(F.by===0||F.side) outlined(F.side?say('ftNo',[Math.min(F.i+1,F.n),F.n]):say('laneWait'),0,704,30,TEAM[F.by]); }
   if(!G.demo&&G.phase==='play'){
     let t=''; const mine=G.ball.holder===0;
     if(mine&&G.mustClear&&!G.hint.clear) t=say('tipClear');
@@ -1642,22 +1737,22 @@ function render(){
 /* =====================================================================
    11. KONTROLE
    ===================================================================== */
-const held={L:new Set(),R:new Set(),U:new Set(),D:new Set(),A:new Set(),B:new Set()};
+const held={L:new Set(),R:new Set(),U:new Set(),D:new Set(),A:new Set(),B:new Set(),C:new Set()};
 const stick={id:null,x:0,y:0,cx:0,cy:0};
 function press(k,src){
   if(held[k].has(src)) return; held[k].add(src);
-  if(screenName==='game'){ if(k==='A') G.inp[0].aP=true; if(k==='B') G.inp[0].bP=true; if(G.duo) duoTap(k); }
+  if(screenName==='game'){ if(k==='A') G.inp[0].aP=true; if(k==='B') G.inp[0].bP=true; if(k==='C') G.inp[0].cP=true; if(G.duo) duoTap(k); }
   paintHeld();
 }
 function release(k,src){ held[k].delete(src); if(N&&k==='A') N.up=clk(); paintHeld(); }
 function releaseAll(){ for(const k in held) held[k].clear(); stickEnd(); paintHeld(); }
-function paintHeld(){ $('btnA').classList.toggle('on',held.A.size>0); $('btnB').classList.toggle('on',held.B.size>0); }
+function paintHeld(){ for(const k of 'ABC') $('btn'+k).classList.toggle('on',held[k].size>0); }
 function readHuman(){
   const i=G.inp[0], on=k=>held[k].size>0?1:0, kx=on('R')-on('L'), kz=on('D')-on('U');
   if(kx||kz){ i.mx=kx; i.mz=kz; } else { i.mx=stick.x; i.mz=stick.y; }
   i.a=held.A.size>0;
 }
-const KEYS={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'U',KeyW:'U',ArrowDown:'D',KeyS:'D',Space:'A',KeyK:'A',KeyX:'B',KeyL:'B'};
+const KEYS={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'U',KeyW:'U',ArrowDown:'D',KeyS:'D',Space:'A',KeyK:'A',KeyX:'B',KeyL:'B',KeyF:'C',KeyJ:'C'};
 addEventListener('keydown',e=>{
   if(!$('exit').hidden){ if(e.code==='Escape') endExit(); return; }
   if(screenName==='game'){
@@ -1672,7 +1767,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden&&screenNam
 document.addEventListener('pointerup',wakeAudio);  // iPhone pušta zvuk tek kad se prst podigne
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
-for(const [id,k] of [['btnA','A'],['btnB','B']]){
+for(const [id,k] of [['btnA','A'],['btnB','B'],['btnC','C']]){
   const el=$(id);
   el.addEventListener('pointerdown',e=>{ e.preventDefault(); try{el.setPointerCapture(e.pointerId);}catch(_){} wakeAudio(); press(k,e.pointerId); });
   for(const ev of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(ev,e=>release(k,e.pointerId));
@@ -1694,15 +1789,19 @@ zone.addEventListener('pointerdown',e=>{
 zone.addEventListener('pointermove',e=>{ if(e.pointerId===stick.id) stickMove(e); });
 for(const ev of ['pointerup','pointercancel','lostpointercapture']) zone.addEventListener(ev,e=>{ if(e.pointerId===stick.id) stickEnd(); });
 
-let shownA='', shownB='';
+for(const [id,k] of [['laneL',-1],['laneR',1]]) $(id).addEventListener('pointerdown',e=>{ e.preventDefault(); wakeAudio(); if(N&&!N.host) send(['lane',k]); else lane(k); });   // na koju stranu staje odbrana
+
+let shownA='', shownB='', shownL='';
 function paintButtons(){                       // natpisi prate situaciju na terenu
-  const p=G.p[0], h=G.ball.holder, mine=h===0, rival=h===1||(G.phase==='shot'&&G.shot.by===1);
-  const a=mine?'SHOOT':rival?'BLOCK':'JUMP', b=mine?'CROSSOVER':'STEAL';
+  const p=G.p[0], h=G.ball.holder, F=G.ft, ft=G.phase==='ft'&&F, mine=h===0||ft&&F.by===0, rival=h===1||(G.phase==='shot'&&G.shot.by===1);
+  const a=mine?'SHOOT':rival||ft?'BLOCK':'JUMP', b=mine?'CROSSOVER':'STEAL';
   if(a!==shownA) $('btnA').firstChild.textContent=shownA=a;
   if(b!==shownB) $('btnB').firstChild.textContent=shownB=b;
   const live=isLive()||G.count>0&&G.phase!=='dead';              // i tokom odbrojavanja se jasno vide, da se nameste prsti
-  $('btnA').classList.toggle('dim',!live||(mine&&G.mustClear));
-  $('btnB').classList.toggle('dim',!live||(mine?p.energy<DASH_COST:h!==1||p.stealCd>0));
+  $('btnA').classList.toggle('dim',ft?!(h===0&&F.side):!live||(mine&&G.mustClear));
+  $('btnB').classList.toggle('dim',!live||(mine?p.energy<DASH_COST:h!==1||p.stealCd>0||G.foul>=0));
+  $('btnC').hidden=h!==1||!!F; $('btnC').classList.toggle('dim',!canFoul(p)||G.count>0);
+  const ask=F&&F.by===1&&!F.side&&!G.demo, l=ask?say('laneAsk',ft?Math.max(1,Math.ceil(FT_PICK-F.t)):''):''; $('lane').hidden=!ask; $('btnB').hidden=!!(ask||ft); $('btnA').hidden=!!(ask||ft&&!mine); if(l!==shownL) $('laneAsk').textContent=shownL=l;
 }
 
 /* =====================================================================
@@ -1751,7 +1850,7 @@ function finishMatch(){
   $('endTitle').textContent=say(won?'win':'lose');
   $('endTitle').style.color=won?TEAM[0]:TEAM[1];
   $('endScore').textContent=G.p[0].c.name+' '+G.score[0]+' : '+G.score[1]+' '+G.p[1].c.name;
-  $('endStats').innerHTML=[['sOne',s=>s.made-s.made3+'/'+(s.att-s.att3)],['sTwo',s=>s.made3+'/'+s.att3],['sReb',s=>s.reb],['sStl',s=>s.stl],['sBlk',s=>s.blk]]
+  $('endStats').innerHTML=[['sOne',s=>s.made-s.made3+'/'+(s.att-s.att3)],['sTwo',s=>s.made3+'/'+s.att3],['sFt',s=>s.ftm+'/'+s.fta],['sReb',s=>s.reb],['sStl',s=>s.stl],['sBlk',s=>s.blk],['sFoul',s=>s.foul]]
     .map(([n,v])=>'<tr><td>'+v(m)+'</td><td>'+say(n)+'</td><td>'+v(f)+'</td></tr>').join('');
   const last=G.tour&&won&&tour.at>=TOUR.length;
   label('rematch',!G.tour?'rematch':last?'takeCup':won?'next':'retry'); label('endQuit',G.tour?'tour':'change'); $('endQuit').hidden=!!G.tour&&won;
@@ -1941,7 +2040,7 @@ function newDuo(host,code,key){
     his:-1,hisReady:false,ready:false,again:false,hisAgain:false,asked:{},ask:'',hisAsk:false,hisNo:false,net:'',hid:false,near:'',
     deaf:false,hisP:false,                                                              // deaf: ni on mene ne čuje, hisP: pauzirao je prijatelj
     m:0,ev:[],seq:0,at:0,snap:null,off:1e9,fresh:true,clear:false,                    // slanje i prikaz meča
-    inn:null,base:true,aN:0,bN:0,rN:0,tapA:0,tapB:0,relN:0,relC:0,relG:0,down:0,up:0,last:0,shot:null,shotEnd:0,   // komande gosta
+    inn:null,base:true,aN:0,bN:0,cN:0,rN:0,tapA:0,tapB:0,tapC:0,relN:0,relC:0,relG:0,down:0,up:0,last:0,shot:null,shotEnd:0,   // komande gosta
     iv:setInterval(duoTick,400)};
 }
 function duoDrop(){
@@ -1995,7 +2094,7 @@ function duoQuit(){
   duoDrop(); forget(wait); $('lost').hidden=true; startDemo(); show('title');
 }
 
-/* ---- dozvole: bez njih se telefoni na istoj mreži ne nađu (isprobano na telefonima preko proba.html) ---- */
+/* ---- dozvole: bez njih se telefoni na istoj mreži ne nađu (isprobano na telefonima) ---- */
 const cand=(d,typ)=>[...new Set(((d&&d.sdp||'').match(/^a=candidate:.*$/gm)||[]).map(l=>l.split(' ')).filter(p=>p[7]===typ&&!/\.local$/.test(p[4])&&p[4]!=='0.0.0.0').map(p=>p[4]))];
 const hosts=d=>cand(d,'host'), pubs=d=>cand(d,'srflx');           // adrese u svojoj mreži i javne adrese
 const netOf=ip=>/:/.test(ip)?ip.split(':').slice(0,4).join(':'):ip.split('.').slice(0,3).join('.');   // deo adrese koji je isti za celu mrežu
@@ -2121,6 +2220,7 @@ function duoMsg(m){
   else if(k==='ev'&&!N.host){ if(N.stage==='match') playAll(m[1]); }
   else if(k==='side'&&N.host){ if(G.phase==='toss'&&G.toss.who===1){ throwCoin(m[1]?1:0); paintToss(); } }
   else if(k==='ball'&&N.host) hisBall(!!m[1]);
+  else if(k==='lane'&&N.host){ if(G.ft&&G.ft.by===0) lane(m[1]>0?1:-1); }
   else if(k==='pause') hisPause();
   else if(k==='resume'&&N.stage==='match'&&screenName==='pause'){ if(document.hidden||portrait.matches) return send(['pause']); show('game'); if(N.host) countIn(); }
   else if(k==='again'){ N.hisAgain=true; paintEnd(); if(N.host&&N.again) duoStart(); }
@@ -2187,12 +2287,12 @@ function paintEnd(){
 }
 
 /* ---- meč: domaćin šalje stanje 60 puta u sekundi, gost komande ---- */
-const PHASES=['ready','play','shot','loose','dead','over','toss','done'], STEPS=['ask','fly','show'], MOODS=['','happy','sad'], CELEBS=['three','biceps','strut'];
-const PG=['t','t0','hold','clock','game','count','net','shake','hype'], PB=['x','h','z','vx','vh','vz','rot'], PT=['t','z','h','a','face','left'];
+const PHASES=['ready','play','shot','loose','dead','over','toss','done','ft'], STEPS=['ask','fly','show'], MOODS=['','happy','sad'], CELEBS=['three','biceps','strut'];
+const PG=['t','t0','hold','clock','game','count','net','shake','hype','paint'], PB=['x','h','z','vx','vh','vz','rot'], PT=['t','z','h','a','face','left'];
 const PP=['x','z','h','vx','vz','vh','yaw','face','run','hand','energy','charge','burst','bx','bz','stun','fell','slow','stealCd','stealAnim','safe','follow','slam','landed'];
 const back=i=>i<0?-1:1-i;                      // strana iz ugla drugog telefona
 function packState(){
-  const T=G.toss, b=G.ball, a=[1,N.m,++N.seq,clk()/1000,PHASES.indexOf(G.phase),...PG.map(k=>G[k]),back(b.holder),back(G.off),back(G.next),G.shot?back(G.shot.by):-1,back(G.zp),back(G.winner),G.score[1],G.score[0],G.ot?1:0,G.mustClear?1:0,...PB.map(k=>b[k])];
+  const T=G.toss, F=G.ft, b=G.ball, a=[1,N.m,++N.seq,clk()/1000,PHASES.indexOf(G.phase),...PG.map(k=>G[k]),back(b.holder),back(G.off),back(G.next),G.shot?back(G.shot.by):-1,back(G.zp),back(G.winner),G.score[1],G.score[0],G.ot?1:0,G.mustClear?1:0,...PB.map(k=>b[k]),back(G.foul),G.stat[1].foul,G.stat[0].foul,...(F?[back(F.by),F.n,F.i,F.side,F.t]:[-1,1,0,0,0])];
   if(T) a.push(STEPS.indexOf(T.step),...PT.map(k=>T[k]),back(T.who),back(T.win),back(T.first),T.now?1:0); else a.push(...Array(11).fill(-1));
   for(const p of [G.p[1],G.p[0]]){
     const X=p.cross, D=p.dunk, C=p.celeb; a.push(...PP.map(k=>p[k]),MOODS.indexOf(p.mood),...(X?[X.t,X.n,X.from,X.to,X.go?1:0]:[-1,1,1,1,0]),D?D.t:-1,D?D.T:1,C?CELEBS.indexOf(C.type):-1,C?C.t:0,C?C.arm:1);
@@ -2201,26 +2301,26 @@ function packState(){
 }
 function readState(v){                         // isti redosled kao packState
   let i=2; const g=()=>v[i++], get=ks=>Object.fromEntries(ks.map(k=>[k,g()]));
-  const S={seq:g(),time:g(),phase:PHASES[g()],g:get(PG),holder:g(),off:g(),next:g(),by:g(),zp:g(),winner:g(),score:[g(),g()],ot:g()>0,mustClear:g()>0,ball:get(PB)};
+  const S={seq:g(),time:g(),phase:PHASES[g()],g:get(PG),holder:g(),off:g(),next:g(),by:g(),zp:g(),winner:g(),score:[g(),g()],ot:g()>0,mustClear:g()>0,ball:get(PB),foul:g(),fouls:[g(),g()],ft:{by:g(),n:g(),i:g(),side:g(),t:g()}};
   S.toss={step:STEPS[g()],...get(PT),who:g(),win:g(),first:g(),now:g()>0};
   S.p=[0,1].map(()=>{ const p=get(PP); p.mood=MOODS[g()]||''; const x={t:g(),n:g(),from:g(),to:g(),go:g()>0}, d={t:g(),T:g()}, c={type:CELEBS[g()],t:g(),arm:g()}; p.cross=x.t>=0?x:null; p.dunk=d.t>=0?d:null; p.celeb=c.type?c:null; return p; });
-  const side=[S.holder,S.off,S.next,S.by,S.zp,S.winner,S.toss.who,S.toss.win,S.toss.first].every(x=>x===-1||x===0||x===1);
+  const side=[S.holder,S.off,S.next,S.by,S.zp,S.winner,S.toss.who,S.toss.win,S.toss.first,S.foul,S.ft.by,S.ft.side].every(x=>x===-1||x===0||x===1);
   return i===v.length&&S.phase&&side&&v.every(x=>Math.abs(x)<1e8)?S:null;           // NaN i beskonačno ovde otpadaju
 }
 function duoFast(v){
   if(v[0]===0){ if(v[1]>0) hisPause(); return; }           // prijatelj je sklonio igru sa ekrana
   if(v[1]!==N.m||N.stage!=='match') return;
   if(v[0]===1&&!N.host){ const S=readState(v); if(!S||N.snap&&!N.fresh&&S.seq<=N.snap.seq) return; N.off=Math.min(N.off+.0002,clk()/1000-S.time); N.snap=S; }   // off: razlika dva sata, po najbržoj poruci
-  if(v[0]===2&&N.host&&v.length===11&&v.every(Number.isFinite)){ if(N.inn&&!N.base&&v[2]<=N.inn.n) return; N.inn={n:v[2],mx:v[3],mz:v[4],a:v[5]>0,aN:v[6],bN:v[7],rN:v[8],c:clamp(v[9],0,1),green:v[10]>0,at:clk()}; if(N.base){ N.base=false; N.aN=v[6]; N.bN=v[7]; N.rN=v[8]; } }
+  if(v[0]===2&&N.host&&v.length===12&&v.every(Number.isFinite)){ if(N.inn&&!N.base&&v[2]<=N.inn.n) return; N.inn={n:v[2],mx:v[3],mz:v[4],a:v[5]>0,aN:v[6],bN:v[7],rN:v[8],c:clamp(v[9],0,1),green:v[10]>0,cN:v[11],at:clk()}; if(N.base){ N.base=false; N.aN=v[6]; N.bN=v[7]; N.rN=v[8]; N.cN=v[11]; } }
 }
 function duoFlush(){ if(N.ev.length){ send(['ev',N.ev]); N.ev=[]; } }
 function readFar(){                            // komande gosta za jedan korak igre
   const i=G.inp[1], r=N.inn; if(!r||clk()-r.at>300){ i.mx=i.mz=0; return; }           // ne trči dalje ako komande kasne
   i.mx=clamp(r.mx,-1,1); i.mz=clamp(r.mz,-1,1); i.a=r.a;
-  if(r.aN!==N.aN){ N.aN=r.aN; i.aP=true; } if(r.bN!==N.bN){ N.bN=r.bN; i.bP=true; } if(r.rN!==N.rN){ N.rN=r.rN; i.rel={c:r.c,green:r.green}; }
+  if(r.aN!==N.aN){ N.aN=r.aN; i.aP=true; } if(r.bN!==N.bN){ N.bN=r.bN; i.bP=true; } if(r.cN!==N.cN){ N.cN=r.cN; i.cP=true; } if(r.rN!==N.rN){ N.rN=r.rN; i.rel={c:r.c,green:r.green}; }
 }
-function duoTap(k){ if(N.host) return; if(k==='A'){ N.tapA++; N.down=clk(); } else N.tapB++; sendInput(); }
-function sendInput(){ readHuman(); const i=G.inp[0]; N.at=clk(); fast([2,N.m,++N.seq,i.mx,i.mz,i.a?1:0,N.tapA,N.tapB,N.relN,N.relC,N.relG]); }
+function duoTap(k){ if(N.host) return; if(k==='A'){ N.tapA++; N.down=clk(); } else if(k==='B') N.tapB++; else if(k==='C') N.tapC++; sendInput(); }
+function sendInput(){ readHuman(); const i=G.inp[0]; N.at=clk(); fast([2,N.m,++N.seq,i.mx,i.mz,i.a?1:0,N.tapA,N.tapB,N.relN,N.relC,N.relG,N.tapC]); }
 function duoFrame(dt){
   const on=!N.lost&&!N.done&&(screenName==='game'||screenName==='toss'), t=clk();
   if(N.stage!=='match') return;
@@ -2231,7 +2331,7 @@ function duoFrame(dt){
 const ease=(x,v,goal,dt)=>{ const n=x+v*dt, e=goal-n; return Math.abs(e)>1.6?goal:n+e*(1-Math.exp(-dt*32)); };   // nastavi istom brzinom, pa se lagano poravnaj
 function mirror(dt,t){                         // gost: prikaži poslednje stanje, bez pravila igre
   const S=N.snap; if(!S) return; const b=G.ball, B=S.ball, stop=S.g.count>0&&S.phase!=='ready', age=stop||!dt?0:clamp(t/1000-N.off-S.time,0,.12), jump=N.fresh; N.fresh=false;
-  G.phase=S.phase; Object.assign(G,S.g); Object.assign(G,{off:S.off,next:S.next,zp:Math.max(0,S.zp),winner:S.winner,score:S.score,ot:S.ot,mustClear:S.mustClear,shot:S.by>=0?{by:S.by}:null}); G.inp[0].aP=G.inp[0].bP=false;
+  G.phase=S.phase; Object.assign(G,S.g); Object.assign(G,{off:S.off,next:S.next,zp:Math.max(0,S.zp),winner:S.winner,score:S.score,ot:S.ot,mustClear:S.mustClear,shot:S.by>=0?{by:S.by}:null,foul:S.foul,ft:S.ft.by<0?null:{...S.ft,n:lim(S.ft.n,1,2),i:lim(S.ft.i,0,2)}}); G.stat.forEach((q,i)=>{ q.foul=lim(S.fouls[i],0,99); }); G.inp[0].aP=G.inp[0].bP=G.inp[0].cP=false;
   S.p.forEach((q,i)=>{ const p=G.p[i], x=p.x, z=p.z, h=p.h, m=jump||!dt; Object.assign(p,q); const up=q.h>0&&!q.dunk?Math.max(0,q.h+q.vh*age-.5*GRAV_P*age*age):q.h;
     if(!m){ p.x=ease(x,stop?0:q.vx,q.x+q.vx*age,dt); p.z=ease(z,stop?0:q.vz,q.z+q.vz*age,dt); p.h=Math.max(0,ease(h,stop||q.h<=0?0:q.vh,up,dt)); } });
   myShot(S,t);
@@ -2245,7 +2345,7 @@ function mirror(dt,t){                         // gost: prikaži poslednje stanj
   G.time+=dt; stepFx(dt); camera(dt);
 }
 function myShot(S,t){                          // šut se meri na telefonu onoga ko šutira, pa kašnjenje ne kvari tajming
-  const p=G.p[0], q=S.p[0], play=S.phase==='play'&&S.holder===0; let s=N.shot; p.charge=-1;
+  const p=G.p[0], q=S.p[0], play=(S.phase==='play'||S.phase==='ft'&&S.ft.side!==0)&&S.holder===0; let s=N.shot; p.charge=-1;
   if(N.down){ N.last=N.down; N.down=0; if(!s&&play&&!(S.g.count>0)&&q.charge<0&&q.stun<=0&&q.h<=0&&!q.cross&&!q.dunk&&!S.mustClear&&hoopDist(p)>=dunkRange(p)) s=N.shot={from:N.last,end:0,c:0}; }
   if(!s&&play&&q.charge>=0&&t-N.shotEnd>500) s=N.shot={from:Math.max(N.last,t-q.charge*CHARGE_TIME*1000),end:0,c:0};
   if(!s) return;
