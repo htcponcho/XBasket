@@ -318,10 +318,10 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
    Mere su u metrima, kao na pravom 3x3 terenu.
    x: levo-desno (0 je sredina), z: od osnovne linije (0) ka nama (11), h: visina.
    ===================================================================== */
-const VERSION='1.1', VDATE='27.12.2026.';   // povećati pri svakom slanju na GitHub: po ovome igra javlja da postoji nova verzija
+const VERSION='1.2', VDATE='28.12.2026.';   // povećati pri svakom slanju na GitHub: po ovome igra javlja da postoji nova verzija
 const SIGNAL='wss://xbasket.htcponcho.workers.dev';                    // server za spajanje dva telefona (wss://...); dok je prazan, dugme za igru udvoje se ne vidi. Isti server mora da stoji i u CSP na vrhu
-const NETV=1;                       // menja se samo kad se promeni razgovor između telefona: tada oba moraju da osveže igru
-const ICE=[];                       // bez STUN/TURN servera: samo ista mreža
+const NETV=2;                       // menja se samo kad se promeni razgovor između telefona: tada oba moraju da osveže igru
+const ICE=[{urls:'stun:stun.cloudflare.com:3478'}];   // preko njega telefon sazna svoju javnu adresu, pa mogu da se spoje i preko interneta; posrednika (TURN) nema
 const DUO_WAIT=30, DUO_PICK=10;     // sekundi: koliko se čeka prijatelj kome je pukla veza i koliko ima za izbor kod novčića
 const STEP = 1/120;                 // korak simulacije u sekundama
 const WIN_SCORE = 21;               // pobeda pre isteka vremena
@@ -371,13 +371,13 @@ const TXT = {
     iAndroid:'Otvori meni pregledača (<b>⋮</b>), pa izaberi <b>Dodaj na početni ekran</b> ili <b>Instaliraj aplikaciju</b>.',
     iPc:'Otvori igru na telefonu, pa dodirni ovu istu ikonicu. Na računaru klikni na ikonicu za instalaciju u adresnoj traci, ako je pregledač nudi.',
     turn:'Okreni telefon', turnSub:'XBasket se igra sa položenim telefonom.', turnTap:'Dodirni ekran ili okreni telefon.', keyA:'Space ili K', keyB:'X ili L',
-    duo:'Igraj sa prijateljem', duoInv:'Pošalji mu link. Kad ga otvori, telefoni se sami spoje. Budite na istom wifi-ju ili hotspot-u.', duoSend:'Pošalji link', duoCopy:'Kopiraj link', duoCopied:'Link je kopiran.', duoCopyNo:'Kopiranje nije uspelo.', duoText:'Igraj XBasket sa mnom:',
+    duo:'Igraj sa prijateljem', duoInv:'Pošalji mu link. Kad ga otvori, telefoni se sami spoje, na istom wifi-ju ili preko interneta. Šalji ga samo onome sa kim igraš.', duoSend:'Pošalji link', duoCopy:'Kopiraj link', duoCopied:'Link je kopiran.', duoCopyNo:'Kopiranje nije uspelo.', duoText:'Igraj XBasket sa mnom:',
     duoPrep:'Sačekaj trenutak…', duoWaitG:'Čekam da prijatelj otvori link…', duoWaitH:'Čekam prijatelja. Neka mu XBasket bude otvoren na ekranu.', duoLink:'Spajam telefone…', duoHisAsk:'Čekam da prijatelj odgovori na pitanje…', duoNoSig:'Nema veze sa internetom. Pokušavam ponovo…',
-    duoCall:'Prijatelj te zove na meč', duoCallP:'Budite na istom wifi-ju ili hotspot-u.', allow:'Dozvoli', skip:'Nastavi bez nje',
-    lanT:'Dozvoli lokalnu mrežu', lanP:'Da bi se telefoni našli, dodirni „Dozvoli“, pa isto to izaberi na svakom pitanju koje iskoči.', lanOff:'Dozvola je isključena. Uključi je: podešavanja telefona, Aplikacije, Chrome, Dozvole, Uređaji u blizini.',
+    duoCall:'Prijatelj te zove na meč', duoCallP:'Možete da igrate na istom wifi-ju ili preko interneta.', allow:'Dozvoli', skip:'Nastavi bez nje',
+    lanT:'Dozvoli lokalnu mrežu', lanP:'Na istoj ste mreži. Da bi se telefoni našli, dodirni „Dozvoli“, pa isto to izaberi na svakom pitanju koje iskoči.', lanOff:'Dozvola je isključena. Uključi je: podešavanja telefona, Aplikacije, Chrome, Dozvole, Uređaji u blizini.',
     micT:'Dozvoli mikrofon', micP:'Bez te dozvole pregledač krije adresu ovog telefona, pa ga prijatelj ne nađe. Ništa se ne snima.', micNo:'Dozvola nije data. Bez nje telefoni ne mogu da se nađu.',
-    farT:'Da li ovaj telefon deli internet?', farP:'Ako deli hotspot, dozvoli mikrofon: tek tada pregledač pokaže pravu adresu. Ništa se ne snima.', farYes:'Da, dozvoli',
-    failT:'Telefoni se nisu spojili', failNet:'Niste na istoj mreži. Povežite oba telefona na isti wifi ili hotspot i ugasite VPN.', failBlock:'Na istoj ste mreži, ali je veza blokirana. Na oba telefona proverite dozvolu „Uređaji u blizini“ za Chrome ili probajte preko hotspot-a.',
+    farT:'Da li ste na istoj mreži?', farP:'Preko interneta se još niste spojili. Ako ste na istom wifi-ju ili hotspot-u, dodirni „Da“ i dozvoli sve što iskoči. Ništa se ne snima.', farYes:'Da',
+    failT:'Telefoni se nisu spojili', failNet:'Mreža jednog od vas ne dozvoljava direktnu vezu. Najčešće je to mobilni internet. Probajte da oba telefona budu na wifi-ju i ugasite VPN.', failBlock:'Na istoj ste mreži, ali je veza blokirana. Na oba telefona proverite dozvolu „Uređaji u blizini“ za Chrome ili probajte preko hotspot-a.',
     failHid:'Pregledač krije adresu telefona. Dozvolite mikrofon na oba telefona i budite na istom wifi-ju ili hotspot-u.',
     failGone:'Ovaj link više ne važi. Zamoli prijatelja da pošalje novi.', failFull:'Neko je već ušao preko ovog linka. Zamoli prijatelja da pošalje novi.', failOld:'Nemate istu verziju igre. Osvežite je na oba telefona.', tryAgain:'Probaj ponovo',
     ready:'Potvrdi', duoWaitS:'Čekam prijatelja…', hisNone:'Prijatelj još bira', hisLook:n=>'Prijatelj gleda: '+n, hisPick:n=>'Prijatelj igra kao '+n, friend:'Prijatelj',
@@ -413,13 +413,13 @@ const TXT = {
     iAndroid:'Open the browser menu (<b>⋮</b>), then choose <b>Add to Home screen</b> or <b>Install app</b>.',
     iPc:'Open the game on your phone and tap this same icon. On a computer, click the install icon in the address bar if your browser shows one.',
     turn:'Turn your phone', turnSub:'XBasket is played in landscape.', turnTap:'Tap the screen or turn your phone.', keyA:'Space or K', keyB:'X or L',
-    duo:'Play with a friend', duoInv:'Send them the link. When they open it, the phones connect on their own. Be on the same Wi-Fi or hotspot.', duoSend:'Send link', duoCopy:'Copy link', duoCopied:'Link copied.', duoCopyNo:'Could not copy.', duoText:'Play XBasket with me:',
+    duo:'Play with a friend', duoInv:'Send them the link. When they open it, the phones connect on their own, on the same Wi-Fi or over the internet. Send it only to the person you play with.', duoSend:'Send link', duoCopy:'Copy link', duoCopied:'Link copied.', duoCopyNo:'Could not copy.', duoText:'Play XBasket with me:',
     duoPrep:'One moment…', duoWaitG:'Waiting for your friend to open the link…', duoWaitH:'Waiting for your friend. Ask them to keep XBasket open on the screen.', duoLink:'Connecting the phones…', duoHisAsk:'Waiting for your friend to answer a question…', duoNoSig:'No internet connection. Trying again…',
-    duoCall:'Your friend invites you to a game', duoCallP:'Be on the same Wi-Fi or hotspot.', allow:'Allow', skip:'Continue without it',
-    lanT:'Allow local network', lanP:'So the phones can find each other, tap “Allow”, then choose the same in every question that pops up.', lanOff:'The permission is off. Turn it on: phone settings, Apps, Chrome, Permissions, Nearby devices.',
+    duoCall:'Your friend invites you to a game', duoCallP:'You can play on the same Wi-Fi or over the internet.', allow:'Allow', skip:'Continue without it',
+    lanT:'Allow local network', lanP:'You are on the same network. So the phones can find each other, tap “Allow”, then choose the same in every question that pops up.', lanOff:'The permission is off. Turn it on: phone settings, Apps, Chrome, Permissions, Nearby devices.',
     micT:'Allow the microphone', micP:'Without it the browser hides this phone\'s address, so your friend cannot find it. Nothing is recorded.', micNo:'Permission was not given. The phones cannot find each other without it.',
-    farT:'Is this phone sharing its internet?', farP:'If it shares a hotspot, allow the microphone: only then does the browser show the right address. Nothing is recorded.', farYes:'Yes, allow',
-    failT:'The phones did not connect', failNet:'You are not on the same network. Connect both phones to the same Wi-Fi or hotspot and turn off any VPN.', failBlock:'You are on the same network, but the connection is blocked. On both phones check the “Nearby devices” permission for Chrome, or try a hotspot.',
+    farT:'Are you on the same network?', farP:'You are not connected over the internet yet. If you are on the same Wi-Fi or hotspot, tap “Yes” and allow everything that pops up. Nothing is recorded.', farYes:'Yes',
+    failT:'The phones did not connect', failNet:'One of your networks does not allow a direct connection. This is most often mobile data. Try with both phones on Wi-Fi, and turn off any VPN.', failBlock:'You are on the same network, but the connection is blocked. On both phones check the “Nearby devices” permission for Chrome, or try a hotspot.',
     failHid:'The browser hides the phone\'s address. Allow the microphone on both phones and be on the same Wi-Fi or hotspot.',
     failGone:'This link is no longer valid. Ask your friend to send a new one.', failFull:'Someone already joined with this link. Ask your friend to send a new one.', failOld:'You have different versions of the game. Refresh it on both phones.', tryAgain:'Try again',
     ready:'Confirm', duoWaitS:'Waiting for your friend…', hisNone:'Your friend is choosing', hisLook:n=>'Your friend is looking at '+n, hisPick:n=>'Your friend plays as '+n, friend:'Your friend',
@@ -501,7 +501,7 @@ function newMatch(a, b, diff, demo){
     score:[0,0], first, off:first, next:0, mustClear:false, winner:-1,
     p:[makePlayer(a,0), makePlayer(b,1)], inp:[newInput(), newInput()],
     ai:[demo?newAI(diff):null, newAI(diff)],
-    ball:{x:0,h:1,z:8,vx:0,vh:0,vz:0,rot:0,holder:-1}, shot:null, quiet:0, looseT:0,
+    ball:{x:0,h:1,z:8,vx:0,vh:0,vz:0,rot:0,holder:-1}, shot:null, quiet:0, looseT:0, rim:false,
     net:0, fx:[], texts:[], banner:null, toss:null, shake:0, hype:0, lastTick:0, endT:0, warnT:0, hold:.8, zoom:0, zp:0,
     hint:{shoot:false, defend:false, clear:false}, stat:[newStat(), newStat()]};
   kickOff(first);
@@ -519,15 +519,16 @@ const spot = (side,off) => side===off ? {x:0,z:8.95} : {x:0,z:7.15};
 function resetBody(p){ Object.assign(p,{h:0,vx:0,vz:0,vh:0,charge:-1,hop:false,cross:null,burst:0,stun:0,slow:0,stealCd:0,stealAnim:0,safe:0,follow:0,slam:0,dunk:null,mood:'',celeb:null,landed:0}); }
 function checkBall(side){                                // napad kreće sa vrha, iza linije
   for(const p of G.p){ resetBody(p); Object.assign(p,spot(p.side,side)); p.face=p.yaw=p.side===side?0:Math.PI; }
-  G.off=G.touch=side; G.ball.holder=side; G.shot=null; G.clock=SHOT_CLOCK; G.mustClear=false; G.phase='ready'; G.t=.6; G.count=G.countN=0;
+  G.off=G.touch=side; G.ball.holder=side; G.shot=null; G.clock=SHOT_CLOCK; G.rim=G.mustClear=false; G.phase='ready'; G.t=.6; G.count=G.countN=0;
 }
 function giveBall(side){
   const p=G.p[side], fresh=side!==G.off;
-  if(fresh){ G.off=side; G.clock=SHOT_CLOCK; G.mustClear=RULE_CLEAR && !beyondArc(p); }  // odbrana je uzela: novo vreme
+  if(fresh||G.rim) G.clock=SHOT_CLOCK;                   // novo vreme: uzela je odbrana, ili je lopta dodirnula obruč pa je uzeo bilo ko (kao u 3x3)
+  if(fresh){ G.off=side; G.mustClear=RULE_CLEAR && !beyondArc(p); } G.rim=false;
   G.touch=G.ball.holder=side; G.phase='play'; G.shot=null; p.bounce=0; p.safe=.45; p.cross=null; p.charge=-1; p.burst=0;
 }
-function loosen(vx,vh,vz,quiet){
-  const b=G.ball; b.holder=-1; b.vx=vx; b.vh=vh; b.vz=vz;
+function loosen(vx,vh,vz,quiet,rim){                      // rim: dodirnula je obruč
+  const b=G.ball; G.rim=!!rim; b.holder=-1; b.vx=vx; b.vh=vh; b.vz=vz;
   G.phase='loose'; G.quiet=quiet; G.looseT=0; G.shot=null;
   for(const a of G.ai) if(a){ a.rolled=false; a.tick=0; }
 }
@@ -630,9 +631,9 @@ function stepShot(dt){
     if(S.out==='roll'){ S.stage=1; S.t=0; S.T=2*2.5/GRAV_B; b.vh=2.5; b.vx=(HX-b.x)/S.T; b.vz=(HZ-b.z)/S.T; return; }
     if(G.timeUp && !G.ot) return timeOver();
     const far=S.d>5?1.3:1;
-    if(S.kind==='long') return loosen(rand(-1.6,1.6),rand(1.7,3.4),rand(1.9,3.8)*far,.05);
-    if(S.kind==='side') return loosen(Math.sign(b.x-HX||1)*rand(1.1,3.4)*far,rand(2.2,4),rand(-.2,1.6),.05);
-    return loosen(-S.ux*rand(.9,3.2)*far+rand(-.9,.9),rand(2.4,4.4),Math.max(.5,-S.uz*rand(.9,3.2)*far),.05);
+    if(S.kind==='long') return loosen(rand(-1.6,1.6),rand(1.7,3.4),rand(1.9,3.8)*far,.05,true);
+    if(S.kind==='side') return loosen(Math.sign(b.x-HX||1)*rand(1.1,3.4)*far,rand(2.2,4),rand(-.2,1.6),.05,true);
+    return loosen(-S.ux*rand(.9,3.2)*far+rand(-.9,.9),rand(2.4,4.4),Math.max(.5,-S.uz*rand(.9,3.2)*far),.05,true);
   }
   if(S.stage===1 && S.t>=S.T) return scoreBasket(S.by,S.pts,S.pts===2?'three':'basket');
   if(S.out==='air' && b.h<RIM_H-.3 && b.vh<0){           // promašen ceo koš: lopta je slobodna
@@ -674,7 +675,7 @@ function stepDunk(p,dt){
   } else {
     Object.assign(G.ball,{x:HX+(D.x1-HX)*.6,z:HZ+(D.z1-HZ)*.6,h:RIM_H+.16}); sfx.rim(); G.net=.6;
     if(G.timeUp && !G.ot) return timeOver();
-    loosen(rand(-2.4,2.4),rand(2.8,4.4),rand(.8,3.2),.14);
+    loosen(rand(-2.4,2.4),rand(2.8,4.4),rand(.8,3.2),.14,true);
   }
 }
 
@@ -909,8 +910,8 @@ function stepClocks(dt){
     G.game=Math.max(0,G.game-dt);
     if(G.game<=0){ if(G.phase==='shot'||(p&&p.dunk)) G.timeUp=true; else return timeOver(); }   // lopta u vazduhu se računa
   }
-  if(G.phase==='shot') return;
-  G.clock=Math.max(0,G.clock-dt);                        // teče i dok je lopta slobodna
+  if(G.phase==='shot'||G.rim) return;                    // posle dodira obruča stoji dok neko ne uzme loptu
+  G.clock=Math.max(0,G.clock-dt);                        // inače teče i dok je lopta slobodna
   const sec=Math.ceil(G.clock); if(sec<=3&&sec>0&&sec!==G.lastTick) sfx.tick(); G.lastTick=sec;
   if(G.clock<=0 && !(p&&(p.charge>=0||p.dunk))) turnover('shotClock');
 }
@@ -1937,7 +1938,7 @@ const player=i=>Number.isInteger(i)&&i>=0&&i<CHARS.length;
 function newDuo(host,code,key){
   duoDrop();
   N={host,code,key,stage:'lobby',link:null,next:null,n:0,ws:null,want:false,tries:0,seen:0,lost:0,done:false,sent:0,
-    his:-1,hisReady:false,ready:false,again:false,hisAgain:false,asked:{},ask:'',hisAsk:false,hisNo:false,far:false,hid:false,near:'',
+    his:-1,hisReady:false,ready:false,again:false,hisAgain:false,asked:{},ask:'',hisAsk:false,hisNo:false,net:'',hid:false,near:'',
     deaf:false,hisP:false,                                                              // deaf: ni on mene ne čuje, hisP: pauzirao je prijatelj
     m:0,ev:[],seq:0,at:0,snap:null,off:1e9,fresh:true,clear:false,                    // slanje i prikaz meča
     inn:null,base:true,aN:0,bN:0,rN:0,tapA:0,tapB:0,relN:0,relC:0,relG:0,down:0,up:0,last:0,shot:null,shotEnd:0,   // komande gosta
@@ -1986,7 +1987,7 @@ function duoOpen(){                            // soba je otvorena: domaćin ša
 function duoFail(k){                           // nije uspelo spajanje: razlog i nov pokušaj u istoj sobi
   if(N.stage!=='lobby') return; N.want=false; if(N.ws){ N.ws.close(); N.ws=null; } if(N.next){ N.next.pc.close(); N.next=null; }
   const dead=k==='failGone'||k==='failFull'; N.ask='fail';
-  lobby('failT',k,k==='failOld'?['refresh',()=>location.reload()]:dead?['ok',()=>duoQuit()]:['tryAgain',()=>{ Object.assign(N,{asked:{},ask:'',hisAsk:false,hisNo:false,far:false,tries:0}); permit(duoOpen); }]);
+  lobby('failT',k,k==='failOld'?['refresh',()=>location.reload()]:dead?['ok',()=>duoQuit()]:['tryAgain',()=>{ Object.assign(N,{asked:{},ask:'',hisAsk:false,hisNo:false,net:'',tries:0}); permit(duoOpen); }]);
 }
 function duoQuit(){
   if(N){ send(['bye']); if(N.host&&N.stage==='lobby') sig({t:'end'}); }
@@ -1995,37 +1996,48 @@ function duoQuit(){
 }
 
 /* ---- dozvole: bez njih se telefoni na istoj mreži ne nađu (isprobano na telefonima preko proba.html) ---- */
-const hosts=d=>[...new Set(((d&&d.sdp||'').match(/^a=candidate:.*$/gm)||[]).map(l=>l.split(' ')).filter(p=>p[7]==='host'&&!/\.local$/.test(p[4])&&p[4]!=='0.0.0.0').map(p=>p[4]))];
+const cand=(d,typ)=>[...new Set(((d&&d.sdp||'').match(/^a=candidate:.*$/gm)||[]).map(l=>l.split(' ')).filter(p=>p[7]===typ&&!/\.local$/.test(p[4])&&p[4]!=='0.0.0.0').map(p=>p[4]))];
+const hosts=d=>cand(d,'host'), pubs=d=>cand(d,'srflx');           // adrese u svojoj mreži i javne adrese
 const netOf=ip=>/:/.test(ip)?ip.split(':').slice(0,4).join(':'):ip.split('.').slice(0,3).join('.');   // deo adrese koji je isti za celu mrežu
 const apart=(a,b)=>a.length>0&&b.length>0&&!a.some(x=>b.some(y=>netOf(x)===netOf(y)));
-const gathered=pc=>new Promise(r=>{ if(pc.iceGatheringState==='complete') return r(); const t=setTimeout(r,2000); pc.addEventListener('icegatheringstatechange',()=>{ if(pc.iceGatheringState==='complete'){ clearTimeout(t); r(); } }); });
+function where(a,b){                           // same, far ili '' kad se ne zna. Iste javne adrese znače istu mrežu, a kućne adrese umeju da budu iste i u dve kuće
+  const one=ip=>/:/.test(ip)?netOf(ip):ip, x=pubs(a).map(one), y=pubs(b).map(one), p=hosts(a), q=hosts(b);
+  return x.length&&y.length?(x.some(k=>y.includes(k))?'same':'far'):p.length&&q.length?(apart(p,q)?'far':'same'):'';
+}
+const gathered=pc=>new Promise(r=>{            // čeka javnu adresu, a najduže 2,5 s; što stigne kasnije šalje se posebno (t:'ice')
+  const t0=clk(); let got=0; const i=setInterval(()=>{ const t=clk(); if(!got&&pubs(pc.localDescription).length) got=t; if(pc.iceGatheringState==='complete'||got&&t-got>250||t-t0>2500){ clearInterval(i); r(); } },50);
+});
 async function allowed(name){ try{ return (await navigator.permissions.query({name})).state; }catch(e){ return '?'; } }
 async function lanState(){ const s=await allowed('local-network'); return s==='?'?allowed('local-network-access'):s; }
 // zahtev ka adresi u lokalnoj mreži natera Chrome da pita, i za sebe i za Android; na tom portu ništa ne sluša
 const knock=ms=>Promise.race([fetch('http://'+(N&&N.near||'192.168.1.1')+':8899/',{mode:'no-cors',cache:'no-store',targetAddressSpace:'local'}).catch(()=>{}),new Promise(r=>setTimeout(r,ms))]);
-async function permit(go){
+const asks=st=>st==='prompt'||st==='denied';
+async function permit(go){                     // samo priprema: dozvola se traži tek kad se vidi da su telefoni na istoj mreži, preko interneta ne treba
   const me=N; lobby(N.host?'duo':'duoCall','',null,null,'duoPrep');
-  try{ const pc=new RTCPeerConnection({iceServers:ICE}); pc.createDataChannel('x'); await pc.setLocalDescription(await pc.createOffer()); await gathered(pc); const own=hosts(pc.localDescription).find(ip=>/^(10|172|192)\./.test(ip)); pc.close(); me.near=own?netOf(own)+(/\.1$/.test(own)?'.2':'.1'):''; }catch(e){}
-  const st=await lanState(); if(N!==me) return;
-  if(N.asked.lan||(st!=='prompt'&&st!=='denied')){ if(st==='granted') knock(1500); return go(); }
-  const past=()=>{ if(N!==me||N.asked.lan) return; N.asked.lan=true; go(); };
-  lobby('lanT','lanP',['allow',async()=>{
-    $('duoA').disabled=true; await knock(30000); const s=await lanState(); if(N!==me||N.asked.lan) return; $('duoA').disabled=false; if(s==='denied') duoSay('lanOff',true); else past();
-  }],['skip',past]);
+  try{ const pc=new RTCPeerConnection(); pc.createDataChannel('x'); await pc.setLocalDescription(await pc.createOffer()); await gathered(pc); const own=hosts(pc.localDescription).find(ip=>/^(10|172|192)\./.test(ip)); pc.close(); me.near=own?netOf(own)+(/\.1$/.test(own)?'.2':'.1'):''; }catch(e){}
+  const st=await lanState(); if(N!==me) return; if(st==='granted') knock(1500); go();
 }
-function askMic(k){                            // k: mic = adresa je skrivena, far = različite mreže, verovatno ovaj telefon deli hotspot
-  const me=N; N.ask=k; sig({t:'ask'});
+function retry(){ N.ask=''; lobby(N.host?'duo':'duoCall','',null,null,'duoLink'); N.host?offer():sig({t:'redo'}); }      // posle odgovora na pitanje spajanje kreće ponovo
+function askNet(k){                            // k: lan = lokalna mreža, mic = adresa je skrivena, far = različite javne adrese, a možda ipak isti hotspot
+  const me=N, on=()=>N===me&&N.ask===k, no=(t)=>{ $('duoA').disabled=false; duoSay(t,true); }; N.ask=k; sig({t:'ask'});
   lobby(k+'T',k+'P',[k==='far'?'farYes':'allow',async()=>{
-    try{ (await navigator.mediaDevices.getUserMedia({audio:true})).getTracks().forEach(t=>t.stop()); }catch(e){ if(N===me&&N.ask===k) duoSay('micNo',true); return; }
-    if(N!==me||N.ask!==k) return; N.asked.mic=true; N.ask=''; lobby(N.host?'duo':'duoCall','',null,null,'duoLink'); N.host?offer():sig({t:'redo'});
-  }],[k==='far'?'no':'skip',()=>{ if(N!==me||N.ask!==k) return; N.asked.mic=true; N.ask=''; sig({t:'no'}); lobby(N.host?'duo':'duoCall','',null,null,'duoHisAsk'); bothNo(); }]);
+    $('duoA').disabled=true; duoSay('');
+    if(k!=='mic'&&asks(await lanState())){ await knock(30000); const st=await lanState(); if(!on()) return; if(st==='denied') return no('lanOff'); }
+    if(k!=='lan'){ try{ (await navigator.mediaDevices.getUserMedia({audio:true})).getTracks().forEach(t=>t.stop()); }catch(e){ if(on()) no('micNo'); return; } }
+    if(!on()) return; N.asked.lan=true; if(k!=='lan') N.asked.mic=true; retry();
+  }],[k==='far'?'no':'skip',()=>{ if(!on()) return; N.asked.lan=true; if(k==='lan') return retry(); N.asked.mic=true; N.ask=''; sig({t:'no'}); lobby(N.host?'duo':'duoCall','',null,null,'duoHisAsk'); bothNo(); }]);
 }
-function bothNo(){ if(N.asked.mic&&!N.ask&&N.hisNo) duoFail(N.far?'failNet':N.hid?'failHid':'failBlock'); }
-function look(L){                              // ako se za 3 s ne spoje, pita ono što nedostaje, a posle 25 s kaže zašto nije uspelo
-  if(N.stage!=='lobby') return; const me=N, mine=hosts(L.pc.localDescription), his=hosts(L.pc.remoteDescription), still=()=>N===me&&N.next===L&&N.stage==='lobby'&&!N.ask;
-  N.far=apart(mine,his); N.hid=!mine.length||!his.length;
-  setTimeout(async()=>{ const k=!mine.length?'mic':N&&N.far?'far':''; if(k&&still()&&!N.asked.mic&&navigator.mediaDevices&&await allowed('microphone')!=='granted'&&still()) askMic(k); },3000);
-  const late=()=>{ if(still()) N.hisAsk?setTimeout(late,5000):duoFail(N.far?'failNet':N.hid?'failHid':'failBlock'); }; setTimeout(late,25000);
+const why=()=>N.net!=='same'?'failNet':N.hid?'failHid':'failBlock';
+function bothNo(){ if(N.asked.mic&&!N.ask&&N.hisNo) duoFail(why()); }
+function look(L){                              // ako se ne spoje, pita ono što nedostaje, a posle 25 s kaže zašto nije uspelo
+  if(N.stage!=='lobby') return; const me=N, a=L.pc.localDescription, b=L.pc.remoteDescription, hid=!hosts(a).length, still=()=>N===me&&N.next===L&&N.stage==='lobby'&&!N.ask;
+  const net=N.net=where(a,b)||N.net, same=net==='same'; N.hid=hid||!hosts(b).length;
+  const step=async()=>{
+    const lan=!N.asked.lan&&asks(await lanState()), mic=N===me&&!N.asked.mic&&navigator.mediaDevices&&await allowed('microphone')!=='granted'; if(!still()) return;
+    if(!same){ if(lan||mic) askNet('far'); } else if(lan) askNet('lan'); else if(mic&&hid) setTimeout(()=>{ if(still()) askNet('mic'); },1500);
+  };
+  setTimeout(()=>{ if(still()) step(); },same?1500:net?8000:3000);                // preko interneta spajanje traje duže
+  const late=()=>{ if(still()) N.hisAsk?setTimeout(late,5000):duoFail(why()); }; setTimeout(late,25000);
 }
 
 /* ---- server za spajanje: koristi se samo dok se telefoni ne nađu ---- */
@@ -2050,12 +2062,14 @@ function duoSignal(m){
   else if(m.t==='old') duoFail('failOld');
   else if(m.t==='end'&&!N.host) duoFail('failGone');       // domaćin je odustao; ne čekati da server zatvori vezu
   else if(m.t==='answer'&&N.host&&N.next&&N.next.n===m.n){ const L=N.next; L.pc.setRemoteDescription({type:'answer',sdp:String(m.s)}).then(()=>{ if(N&&N.next===L) look(L); },()=>{}); }
+  else if(m.t==='ice'){ const L=N.next; if(L&&L.n===m.n&&m.c&&typeof m.c.candidate==='string') L.pc.addIceCandidate(m.c).catch(()=>{}); }
   else if(m.t==='ask'){ N.hisAsk=true; if(idle) duoSay('duoHisAsk'); }
   else if(m.t==='redo'){ if(N.host) offer(); }
   else if(m.t==='no'){ N.hisAsk=false; N.hisNo=true; bothNo(); }
 }
 function newLink(n){
   const pc=new RTCPeerConnection({iceServers:ICE}), me=N, L={pc,n,fast:pc.createDataChannel('f',{negotiated:true,id:0,ordered:false,maxRetransmits:0}),sure:pc.createDataChannel('s',{negotiated:true,id:1})};
+  pc.onicecandidate=e=>{ if(L.sent&&e.candidate&&N===me&&N.next===L) sig({t:'ice',n,c:e.candidate.toJSON()}); };
   if(N.next) N.next.pc.close(); N.next=L; N.hisAsk=false; L.fast.binaryType='arraybuffer';      // fast: stanje i komande, najnovije važi; sure: sve što mora da stigne
   L.sure.onopen=()=>{ if(N===me&&N.next===L) linkUp(L); else pc.close(); };
   L.fast.onmessage=e=>{ if(N===me&&N.link===L&&e.data instanceof ArrayBuffer&&e.data.byteLength%4===0){ const v=new Float32Array(e.data); heard(v[0]===0?v[2]:0); duoFast(v); } };
@@ -2064,11 +2078,11 @@ function newLink(n){
 }
 async function offer(){
   const me=N, L=newLink(++N.n);
-  try{ await L.pc.setLocalDescription(await L.pc.createOffer()); await gathered(L.pc); if(N===me&&N.next===L) sig({t:'offer',v:NETV,n:L.n,s:L.pc.localDescription.sdp}); }catch(e){}
+  try{ await L.pc.setLocalDescription(await L.pc.createOffer()); await gathered(L.pc); if(N===me&&N.next===L){ sig({t:'offer',v:NETV,n:L.n,s:L.pc.localDescription.sdp}); L.sent=true; } }catch(e){}
 }
 async function answer(m){
   const me=N, L=newLink(m.n);
-  try{ await L.pc.setRemoteDescription({type:'offer',sdp:String(m.s)}); await L.pc.setLocalDescription(await L.pc.createAnswer()); await gathered(L.pc); if(N===me&&N.next===L){ sig({t:'answer',n:L.n,s:L.pc.localDescription.sdp}); look(L); } }catch(e){}
+  try{ await L.pc.setRemoteDescription({type:'offer',sdp:String(m.s)}); await L.pc.setLocalDescription(await L.pc.createAnswer()); await gathered(L.pc); if(N===me&&N.next===L){ sig({t:'answer',n:L.n,s:L.pc.localDescription.sdp}); L.sent=true; look(L); } }catch(e){}
 }
 function linkUp(L){                            // telefoni su spojeni (ili ponovo spojeni)
   const me=N, old=N.link; N.link=L; N.next=null; if(old) old.pc.close();
