@@ -1,0 +1,12 @@
+# Podešavanje za Cloudflare. Klasa Room čuva podatke u SQLite-u, jer besplatan plan dozvoljava samo to.
+name = "xbasket"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[exports.Room]
+type = "durable-object"
+storage = "sqlite"
