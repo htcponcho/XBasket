@@ -6,8 +6,7 @@
   "id": "./",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "orientation": "landscape",
+  "display": "standalone",
   "related_applications": [
     { "platform": "webapp", "url": "https://htcponcho.github.io/XBasket/manifest.webmanifest", "id": "https://htcponcho.github.io/" }
   ],

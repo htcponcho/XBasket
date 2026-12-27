@@ -70,6 +70,7 @@ button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 #top button{width:44px;height:44px;border-radius:10px;background:rgba(15,41,48,.7);display:grid;place-items:center}
 #top svg,.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media (pointer:coarse){.key{display:none}}
+.touch .key{display:none}
 
 /* ---------- ekrani ---------- */
 .screen{position:fixed;inset:0;background:rgba(11,8,40,.86);overflow:auto;
@@ -184,6 +185,7 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
 #rotate{display:none;position:fixed;inset:0;background:#141046;place-items:center;text-align:center;padding:30px;z-index:9}
 #rotate svg{width:96px;height:96px;stroke:var(--yel);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;margin-bottom:14px}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:grid}}
+@media (orientation:portrait){.touch #rotate{display:grid}}
 </style>
 </head>
 <body>
@@ -281,7 +283,7 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
 
 <div id="rotate"><div>
   <svg viewBox="0 0 48 48"><rect x="15" y="5" width="18" height="32" rx="3"/><path d="M8 34c3 6 9 9 16 9s12-2 16-7M40 43v-7h-7"/></svg>
-  <h2 data-t="turn">Okreni telefon</h2><p data-t="turnSub">Igra se u položenom položaju.</p>
+  <h2 data-t="turn">Okreni telefon</h2><p id="turnSub" data-t="turnSub">Igra se u položenom položaju.</p>
 </div></div>
 
 <script>
@@ -338,7 +340,7 @@ const TXT = {
     iIos:'Dodirni dugme <b>Podeli</b> (Share, kvadrat sa strelicom) u pregledaču, pa izaberi <b>Dodaj na početni ekran</b> (Add to Home Screen).',
     iAndroid:'Otvori meni pregledača (<b>⋮</b>), pa izaberi <b>Dodaj na početni ekran</b> ili <b>Instaliraj aplikaciju</b>.',
     iPc:'Otvori igru na telefonu, pa dodirni ovu istu ikonicu. Na računaru klikni na ikonicu za instalaciju u adresnoj traci, ako je pregledač nudi.',
-    turn:'Okreni telefon', turnSub:'XBasket se igra sa položenim telefonom.', keyA:'Space ili K', keyB:'X ili L',
+    turn:'Okreni telefon', turnSub:'XBasket se igra sa položenim telefonom.', turnTap:'Dodirni ekran ili okreni telefon.', keyA:'Space ili K', keyB:'X ili L',
     aCourt:'Teren za basket', aMove:'Kretanje', aSound:'Zvuk', aPause:'Pauza', aInstall:'Dodaj igru na početni ekran', aDiff:'Težina' },
   en:{ code:'en',
     play:'Play', how:'How to play', back:'Back', next:'Next', start:'Start game', pickMe:'Choose your player', pickFoe:'Choose your opponent',
@@ -368,7 +370,7 @@ const TXT = {
     iIos:'Tap the <b>Share</b> button (the square with an arrow) in your browser, then choose <b>Add to Home Screen</b>.',
     iAndroid:'Open the browser menu (<b>⋮</b>), then choose <b>Add to Home screen</b> or <b>Install app</b>.',
     iPc:'Open the game on your phone and tap this same icon. On a computer, click the install icon in the address bar if your browser shows one.',
-    turn:'Turn your phone', turnSub:'XBasket is played in landscape.', keyA:'Space or K', keyB:'X or L',
+    turn:'Turn your phone', turnSub:'XBasket is played in landscape.', turnTap:'Tap the screen or turn your phone.', keyA:'Space or K', keyB:'X or L',
     aCourt:'Basketball court', aMove:'Movement', aSound:'Sound', aPause:'Pause', aInstall:'Add the game to your home screen', aDiff:'Difficulty' }
 };
 let lang=(()=>{                                // prvi put: jezik telefona ili vremenska zona, posle ono što igrač izabere
@@ -1668,7 +1670,7 @@ function paintToss(){                          // pitanje, pa šta je palo i ko 
 }
 let fullAsked=-1e4;
 function goFull(){                             // na telefonu: ceo ekran i položen položaj, gde je podržano
-  if(!matchMedia('(pointer:coarse)').matches || !document.documentElement.requestFullscreen || document.fullscreenElement || performance.now()-fullAsked<400) return;
+  if(!TOUCH || !document.documentElement.requestFullscreen || document.fullscreenElement || performance.now()-fullAsked<400) return;
   fullAsked=performance.now();
   document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});
 }
@@ -1767,7 +1769,9 @@ $('goHow').onclick=()=>show('how'); $('howBack').onclick=()=>show('title');
 
 /* ---- dodavanje na početni ekran telefona ---- */
 let installEvt=null, instStep=0;
-const TOUCH=matchMedia('(pointer:coarse)').matches, IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+// neki Android telefoni greškom kažu da imaju miš, pa gledamo i ime sistema i veličinu ekrana
+const TOUCH=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<600);
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const INSTALLED=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone===true;
 function instAsked(v){ try{ if(v) localStorage.setItem('xbasket-install','1'); return !!localStorage.getItem('xbasket-install'); }catch(e){ return false; } }
 function askInstall(){ instStep=0; paintInstall(); $('install').hidden=false; }
@@ -1813,6 +1817,8 @@ $('exitYes').onclick=()=>{
   setTimeout(()=>{ $('exitText').hidden=false; $('exitYes').hidden=true; label('exitNo','iOk'); },700);   // ako smo i dalje tu, telefon nije dozvolio
 };
 if(INSTALLED) document.body.classList.add('app');
+if(TOUCH) document.body.classList.add('touch');
+if(TOUCH && document.documentElement.requestFullscreen) $('turnSub').dataset.t='turnTap';   // dodir sam okrene ekran; iPhone to ne ume
 /* ---- izbor jezika ---- */
 function paintLang(){
   document.documentElement.lang=say('code');
@@ -1825,8 +1831,9 @@ function paintLang(){
 }
 for(const b of document.querySelectorAll('.lang button')) b.onclick=()=>{ lang=b.dataset.lang; save(); G.banner=null; G.texts.length=0; paintLang(); };
 const toSelect=()=>{ startDemo(); pick.step=0; pick.tour=false; paintSelect(); show('select'); };
-// u pregledaču svaki dodir vraća ceo ekran, jer ga zaključavanje telefona ili druga aplikacija ugasi
-if(!INSTALLED) document.addEventListener('click',e=>{ if(!e.target.closest('#instYes')) goFull(); });
+// svaki dodir traži ceo ekran, i u pregledaču i sa ikonice: zaključavanje telefona ili druga aplikacija ga ugasi,
+// a u manifestu ga namerno nema, jer se na nekim Xiaomi telefonima takva igra instalira, ali se ne pokrene
+document.addEventListener('click',e=>{ if(!e.target.closest('#instYes,#exitYes')) goFull(); });
 $('btnPause').onclick=()=>show('pause'); $('btnMute').onclick=toggleMute;
 const resume=()=>{ show('game'); goFull(); countIn(); };
 $('resume').onclick=resume; $('restart').onclick=again; $('quit').onclick=leave;
@@ -1835,7 +1842,7 @@ $('rematch').onclick=again; $('endQuit').onclick=leave;
 /* =====================================================================
    13. PETLJA
    ===================================================================== */
-const portrait=matchMedia('(orientation:portrait) and (pointer:coarse)');
+const portrait=matchMedia(TOUCH?'(orientation:portrait)':'(orientation:portrait) and (pointer:coarse)');
 let last=performance.now(), acc=0, slowT=0, frames=0;
 function watchSpeed(raw){                      // prosek na svake 2 sekunde igre
   if(raw>.25) return;
