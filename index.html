@@ -334,9 +334,9 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
    Mere su u metrima, kao na pravom 3x3 terenu.
    x: levo-desno (0 je sredina), z: od osnovne linije (0) ka nama (11), h: visina.
    ===================================================================== */
-const VERSION='1.5', VDATE='29.12.2026.';   // povećati pri svakom slanju na GitHub: po ovome igra javlja da postoji nova verzija
+const VERSION='1.6', VDATE='30.12.2026.';   // povećati pri svakom slanju na GitHub: po ovome igra javlja da postoji nova verzija
 const SIGNAL='wss://xbasket.htcponcho.workers.dev';                    // server za spajanje dva telefona (wss://...); dok je prazan, dugme za igru udvoje se ne vidi. Isti server mora da stoji i u CSP na vrhu, i kao wss i kao https
-const NETV=4;                       // menja se samo kad se promeni razgovor između telefona: tada oba moraju da osveže igru
+const NETV=5;                       // menja se kad se promeni razgovor između telefona ili pravilo koje svaki telefon meri sam (zelena zona): tada oba moraju da osveže igru
 const ICE=[{urls:'stun:stun.cloudflare.com:3478'}];   // preko njega telefon sazna svoju javnu adresu, pa mogu da se spoje i preko interneta. Kad mreža to ne pušta (najčešće mobilni internet), meč ide preko SIGNAL servera
 const DUO_WAIT=30, DUO_PICK=10;     // sekundi: koliko se čeka prijatelj kome je pukla veza i koliko ima za izbor kod novčića
 const STEP = 1/120;                 // korak simulacije u sekundama
@@ -366,7 +366,7 @@ const TXT = {
     play:'Igraj', how:'Kako se igra', back:'Nazad', next:'Dalje', start:'Počni meč', pickMe:'Izaberi svog igrača', pickFoe:'Izaberi protivnika',
     lako:'Lako', srednje:'Srednje', tesko:'Teško', spd:'Brzina', rng:'Šut', jmp:'Skok', drb:'Dribling', stl:'Krađa', def:'Odbrana', of5:n=>n+' od 5',
     about:['Zid u odbrani, ali spor.','Najbrža, ali slaba u odbrani.','Zakucava, ali slabo šutira.','Krade lopte, ali slabo skače.','Pogađa izdaleka, ali je spor.'],
-    hShoot:'Drži dugme i pusti ga kad crta uđe u zeleno. Koš vredi 1 poen, trojka 2. Blizu koša zakucavaš ili polažeš.',
+    hShoot:'Drži dugme i pusti ga kad crta uđe u zeleno. Bliže košu zeleno je šire. Koš vredi 1 poen, trojka 2. Blizu koša zakucavaš ili polažeš.',
     hCross:'Prednja promena, pa prolaz. Palicom biraš stranu. Troši energiju.',
     hSteal:'Kradeš loptu kad si blizu. Ako promašiš, kratko si usporen, a nekad je i faul.',
     hFoul:'Namerno prekidaš napad kad si blizu. Od '+FOUL_BONUS+'. faula protivnik ima 2 slobodna bacanja, od '+FOUL_BALL+'. i loptu.', hKeyT:'3 SEKUNDE', hKey:'Sa loptom najduže 3 sekunde u reketu, inače ide protivniku.', hBlock:'Skačeš da blokiraš protivnikov šut.',
@@ -411,7 +411,7 @@ const TXT = {
     play:'Play', how:'How to play', back:'Back', next:'Next', start:'Start game', pickMe:'Choose your player', pickFoe:'Choose your opponent',
     lako:'Easy', srednje:'Medium', tesko:'Hard', spd:'Speed', rng:'Shooting', jmp:'Jumping', drb:'Dribbling', stl:'Stealing', def:'Defense', of5:n=>n+' out of 5',
     about:['A wall on defense, but slow.','The fastest, but weak on defense.','Dunks hard, but shoots poorly.','Steals the ball, but can\'t jump.','Deadly from deep, but slow.'],
-    hShoot:'Hold the button and let go when the line is in the green. A basket is worth 1 point, a shot from behind the arc 2. Close to the hoop you dunk or lay it in.',
+    hShoot:'Hold the button and let go when the line is in the green, which is wider up close. A basket is worth 1 point, from behind the arc 2. Near the hoop you dunk or lay it in.',
     hCross:'Switch hands in front of you, then drive past. Pick a side with the stick. Uses energy.',
     hSteal:'Take the ball when you are close. A miss slows you down, and sometimes it is a foul.',
     hFoul:'Stop the attack when you are close. From foul '+FOUL_BONUS+' it costs 2 free throws, from foul '+FOUL_BALL+' also the ball.', hKeyT:'3 SECONDS', hKey:'Stay in the paint with the ball any longer and your opponent gets it.', hBlock:'Jump to block your opponent\'s shot.',
@@ -605,8 +605,10 @@ function contestOn(p){                                   // koliko je šuter pok
   const [tx,tz]=toHoop(p), front=((o.x-p.x)*tx+(o.z-p.z)*tz)/(g||1);
   return clamp(clamp(1-(g-.8)/1.35,0,1)*(front>.1?1:.4)*(o.h>.2?1:.6)*(.64+.12*o.st.def),0,1);
 }
-// zelena zona: uža je iza linije i kad je šuter pokriven; merač uvek crta baš ovu širinu
-const greenHalf = p => clamp((beyondArc(p)?.036:.055)+.01*(p.st.rng-3),.02,.09)*(1-.35*contestOn(p));
+// zelena zona: što dalje od koša to uža, a uža je i kad je šuter pokriven; merač uvek crta baš ovu širinu
+const farOff = p => beyondArc(p) ? lerp(1,.555,clamp((hoopDist(p)-7)/3,0,1)) : lerp(1.18,.84,clamp((hoopDist(p)-2.5)/4,0,1));
+const catchUp = p => { const gap=G.duo?G.score[other(p.side)]-G.score[p.side]:0; return gap>=8?1.4:gap>=5?1.2:1; };   // samo sa prijateljem: ko gubi ima šire zeleno, da može da stigne
+const greenHalf = p => clamp(((beyondArc(p)?.036:.055)+.01*(p.st.rng-3))*farOff(p),.02,.09)*catchUp(p)*(1-.35*contestOn(p));
 function baseChance(p,d){
   let b = d<1.7 ? .84 : !beyondArc(p) ? lerp(.74,.5,clamp((d-1.7)/5,0,1)) : lerp(.33,.05,clamp((d-7.7)/4,0,1));
   if(d>3.5) b+=(p.st.rng-3)*.05;
@@ -763,7 +765,8 @@ function fence(p,pad){ p.x=clamp(p.x,-HALF_W-pad,HALF_W+pad); p.z=clamp(p.z,-pad
 /* ---- jedan igrač, jedan korak ---- */
 function turn(p,dt){ let d=(p.face-p.yaw)%(2*Math.PI); if(d>Math.PI) d-=2*Math.PI; if(d<-Math.PI) d+=2*Math.PI; p.yaw+=d*Math.min(1,dt*13); }
 function charging(p,inp,dt){                             // šut u toku, i u igri i sa linije slobodnih bacanja
-  p.charge+=dt/CHARGE_TIME;
+  const up=!inp.a&&!inp.far&&inp.up>=0?inp.up:dt; inp.up=-1;      // up: koliko posle poslednje slike je dugme pušteno, inače bi se zeleno merilo samo po celim slikama ekrana
+  p.charge+=up/CHARGE_TIME;
   if(p.charge>=.42 && p.h<=0 && !p.hop && !G.ft){ p.hop=true; p.vh=3.7; p.h=.001; }
   const R=inp.rel, go=inp.far ? R||G.clock<=0||p.charge>=1.25 : !inp.a||p.charge>=1||G.clock<=0;   // prijatelju se šut meri na njegovom telefonu, pa se čeka da stigne
   if(go){ p.charge=R?clamp(R.c,0,1):Math.min(1,p.charge); inp.rel=null; releaseShot(p,R?R.green:undefined); }
@@ -1746,7 +1749,7 @@ function press(k,src){
   if(screenName==='game'){ if(k==='A') G.inp[0].aP=true; if(k==='B') G.inp[0].bP=true; if(k==='C') G.inp[0].cP=true; if(G.duo) duoTap(k); }
   paintHeld();
 }
-function release(k,src){ held[k].delete(src); if(N&&k==='A') N.up=clk(); paintHeld(); }
+function release(k,src){ held[k].delete(src); if(N&&k==='A') N.up=clk(); if(k==='A'&&!held.A.size&&!G.demo&&G.p[0].charge>=0) G.inp[0].up=clamp((clk()-last)/1000,0,.1); paintHeld(); }
 function releaseAll(){ for(const k in held) held[k].clear(); stickEnd(); paintHeld(); }
 function paintHeld(){ for(const k of 'ABC') $('btn'+k).classList.toggle('on',held[k].size>0); }
 function readHuman(){
