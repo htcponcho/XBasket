@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Zaštita: igra koristi samo svoje fajlove, pregledač blokira svaku vezu ka drugim sajtovima -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' wss://xbasket.htcponcho.workers.dev http://*:8899; base-uri 'none'; form-action 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' wss://xbasket.htcponcho.workers.dev https://xbasket.htcponcho.workers.dev http://*:8899; base-uri 'none'; form-action 'none';">
 <meta name="referrer" content="no-referrer">
 <title>XBasket</title>
 <meta name="description" content="Basket jedan na jedan na jedan koš, do 21 ili 3 minuta.">
@@ -154,7 +154,7 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
 
 #duo h2{font-size:clamp(28px,9.5vh,60px);max-width:16em}#duo p{font-size:clamp(15px,4.6vh,22px);line-height:1.35;max-width:34em;color:#dfe2fa}
 #duo .box{gap:clamp(8px,3.4vh,24px)}#duoBack{position:absolute;top:clamp(8px,2.6vh,40px);right:calc(clamp(16px,4vw,56px) + var(--sr));min-height:44px;padding:0 20px;font-size:clamp(17px,5vh,28px)}
-#duo #duoS{font-weight:700;color:var(--yel);min-height:1.35em}#duo #duoS.bad{color:#ff9d8a}
+#duo #duoDay{position:absolute;left:0;right:0;bottom:calc(clamp(5px,2.6vh,20px) + var(--sb));max-width:none;font-size:clamp(12px,3.4vh,16px);text-align:center;color:#c9c3b4;pointer-events:none}#duo #duoS{font-weight:700;color:var(--yel);min-height:1.35em}#duo #duoS.bad{color:#ff9d8a}
 #selHis{flex:1;font-weight:700;color:var(--blu);font-size:clamp(14px,4vh,20px)}.card.his{box-shadow:inset 0 0 0 4px var(--blu)}.card.sel.his{box-shadow:inset 0 0 0 4px var(--pick),inset 0 0 0 8px var(--blu)}
 #pauseNote,#endNote{font-size:clamp(15px,4.6vh,22px);font-weight:700;color:var(--blu)}#end .box:has(#endNote:not([hidden])){gap:clamp(5px,1.9vh,22px)}#endNote{line-height:1.2}
 #cup{display:flex;flex-direction:column;justify-content:space-between;text-align:center;background:linear-gradient(rgba(11,8,40,.8),rgba(11,8,40,0) 40%,rgba(11,8,40,0) 72%,rgba(11,8,40,.62))}
@@ -272,6 +272,7 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
 <section id="duo" class="screen" hidden>
   <button class="big alt" id="duoBack" data-t="back">Nazad</button>
   <div class="box"><h2 id="duoT"></h2><p id="duoP"></p><div class="row"><button class="big" id="duoA"></button><button class="big alt" id="duoB"></button></div><p id="duoS" role="status"></p></div>
+  <p id="duoDay" hidden></p>
 </section>
 
 <section id="toss" class="screen" hidden>
@@ -333,8 +334,8 @@ h1,h2,.big{font-family:var(--disp);font-weight:900;line-height:.95;text-transfor
    Mere su u metrima, kao na pravom 3x3 terenu.
    x: levo-desno (0 je sredina), z: od osnovne linije (0) ka nama (11), h: visina.
    ===================================================================== */
-const VERSION='1.4', VDATE='29.12.2026.';   // povećati pri svakom slanju na GitHub: po ovome igra javlja da postoji nova verzija
-const SIGNAL='wss://xbasket.htcponcho.workers.dev';                    // server za spajanje dva telefona (wss://...); dok je prazan, dugme za igru udvoje se ne vidi. Isti server mora da stoji i u CSP na vrhu
+const VERSION='1.5', VDATE='29.12.2026.';   // povećati pri svakom slanju na GitHub: po ovome igra javlja da postoji nova verzija
+const SIGNAL='wss://xbasket.htcponcho.workers.dev';                    // server za spajanje dva telefona (wss://...); dok je prazan, dugme za igru udvoje se ne vidi. Isti server mora da stoji i u CSP na vrhu, i kao wss i kao https
 const NETV=4;                       // menja se samo kad se promeni razgovor između telefona: tada oba moraju da osveže igru
 const ICE=[{urls:'stun:stun.cloudflare.com:3478'}];   // preko njega telefon sazna svoju javnu adresu, pa mogu da se spoje i preko interneta. Kad mreža to ne pušta (najčešće mobilni internet), meč ide preko SIGNAL servera
 const DUO_WAIT=30, DUO_PICK=10;     // sekundi: koliko se čeka prijatelj kome je pukla veza i koliko ima za izbor kod novčića
@@ -398,7 +399,9 @@ const TXT = {
     duoCall:'Prijatelj te zove na meč', duoCallP:'Možete da igrate na istom wifi-ju ili preko interneta.', allow:'Dozvoli', skip:'Igraj bez nje',
     lanT:'Dozvoli lokalnu mrežu', lanP:'Izgleda da ste na istoj mreži. Sa dozvolom igra ide direktno i brža je. Dodirni „Dozvoli“, pa isto to izaberi na svakom pitanju koje iskoči.', lanOff:'Dozvola je isključena. Uključi je: podešavanja telefona, Aplikacije, Chrome, Dozvole, Uređaji u blizini.',
     micT:'Dozvoli mikrofon', micP:'Izgleda da ste na istoj mreži, ali pregledač krije adresu ovog telefona. Sa dozvolom igra ide direktno i brža je. Ništa se ne snima.', micNo:'Dozvola nije data. Možete da igrate i bez nje.',
-    failT:'Telefoni se nisu spojili', failNet:'Server za igru se ne javlja. Proverite internet na oba telefona, pa probajte ponovo.',
+    failT:'Telefoni se nisu spojili', failNet:()=>'Server za igru se ne javlja. Možda je potrošen dnevni limit, koji se obnavlja u '+resetAt()+'. Proverite i internet na oba telefona.',
+    failDay:()=>'Igra sa prijateljem je za danas potrošena, jer besplatan server ima dnevni limit. Ponovo radi od '+resetAt()+'.', duoDown:()=>'Server za igru se ne javlja. Možda je potrošen dnevni limit, koji se obnavlja u '+resetAt()+'. Pokušavam ponovo…',
+    dayUse:v=>'Danas preko servera: '+v, dayFull:()=>'Dnevni limit je potrošen, obnavlja se u '+resetAt(), lostDay:n=>'Dnevni limit servera je potrošen, obnavlja se u '+resetAt()+'. Čekam da se prijatelj vrati… '+n,
     failGone:'Ovaj link više ne važi. Zamoli prijatelja da pošalje novi.', failFull:'Neko je već ušao preko ovog linka. Zamoli prijatelja da pošalje novi.', failOld:'Nemate istu verziju igre. Osvežite je na oba telefona.', tryAgain:'Probaj ponovo',
     ready:'Potvrdi', duoWaitS:'Čekam prijatelja…', hisNone:'Prijatelj još bira', hisLook:n=>'Prijatelj gleda: '+n, hisPick:n=>'Prijatelj igra kao '+n, friend:'Prijatelj',
     tossHim:'Prijatelj bira stranu', tossMe:'Ti biraš stranu. Ako pogodiš, biraš i kad dobijaš loptu.', tossGift:'Prijatelj je promašio. Ti biraš.', tossHisHit:'Prijatelj je pogodio i sada bira…', tossINow:'Ti dobijaš loptu sada', tossIOt:'Ti dobijaš loptu u produžetku',
@@ -441,7 +444,9 @@ const TXT = {
     duoCall:'Your friend invites you to a game', duoCallP:'You can play on the same Wi-Fi or over the internet.', allow:'Allow', skip:'Play without it',
     lanT:'Allow local network', lanP:'You seem to be on the same network. With this permission the game runs directly and faster. Tap “Allow”, then choose the same in every question that pops up.', lanOff:'The permission is off. Turn it on: phone settings, Apps, Chrome, Permissions, Nearby devices.',
     micT:'Allow the microphone', micP:'You seem to be on the same network, but the browser hides this phone\'s address. With this permission the game runs directly and faster. Nothing is recorded.', micNo:'Permission was not given. You can also play without it.',
-    failT:'The phones did not connect', failNet:'The game server is not responding. Check the internet connection on both phones and try again.',
+    failT:'The phones did not connect', failNet:()=>'The game server is not responding. The daily limit may be used up, it renews at '+resetAt()+'. Also check the internet connection on both phones.',
+    failDay:()=>'Playing with a friend is used up for today, because the free server has a daily limit. It works again from '+resetAt()+'.', duoDown:()=>'The game server is not responding. The daily limit may be used up, it renews at '+resetAt()+'. Trying again…',
+    dayUse:v=>'Through the server today: '+v, dayFull:()=>'The daily limit is used up, it renews at '+resetAt(), lostDay:n=>'The server\'s daily limit is used up, it renews at '+resetAt()+'. Waiting for your friend to come back… '+n,
     failGone:'This link is no longer valid. Ask your friend to send a new one.', failFull:'Someone already joined with this link. Ask your friend to send a new one.', failOld:'You have different versions of the game. Refresh it on both phones.', tryAgain:'Try again',
     ready:'Confirm', duoWaitS:'Waiting for your friend…', hisNone:'Your friend is choosing', hisLook:n=>'Your friend is looking at '+n, hisPick:n=>'Your friend plays as '+n, friend:'Your friend',
     tossHim:'Your friend picks a side', tossMe:'You pick a side. Guess right and you also choose when you get the ball.', tossGift:'Your friend missed. Your choice.', tossHisHit:'Your friend guessed right and is choosing…', tossINow:'You get the ball now', tossIOt:'You get the ball in overtime',
@@ -455,6 +460,7 @@ let lang=(()=>{                                // prvi put: jezik telefona ili v
   return 'en';
 })();
 const word = t => !Array.isArray(t)?t:Array.isArray(t[0])?t.map(word).join(''):say(...t);
+const resetAt=()=>{ const d=new Date(), r=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+1)); return [r.getHours(),r.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':'); };      // dnevni limit servera se obnavlja u ponoć po UTC, ovde po satu telefona
 const say = (k,v) => { const x=TXT[lang][k]; return typeof x==='function'?x(v):x; };
 
 const DIFFS = {
@@ -729,19 +735,19 @@ function stepCross(p,inp,dt){
 }
 
 /* ---- krađa i sudar tela ---- */
-const foulDraw = () => 2+Math.floor(Math.random()*14);   // na kom pritisku na krađu iz blizine sudija svira faul: od 2 do 15, svaki put novo
+const foulDraw = () => 2+Math.floor(Math.random()*14);   // na kom promašaju krađe iz blizine sudija svira faul: od 2 do 15, svaki put novo
 function trySteal(p){
-  if(canFoul(p) && --p.foulIn<=0) return callFoul(p);
   const o=G.p[other(p.side)], g=gapOf(p,o); p.stealCd=.85; p.stealAnim=.26; p.face=angleTo(o.x-p.x,o.z-p.z);
   if(p.side===0) G.hint.defend=true;
   let ch=0;
   if(g<FOUL_REACH && o.h<.2 && !o.dunk && o.safe<=0){
-    ch=.27+.11*(p.st.stl-o.st.drb)+(o.charge>=0?.08:0); if(o.cross||o.burst>0) ch*=.25; ch=clamp(ch,.04,.7);
+    ch=.29+.065*(p.st.stl-3)-.03*(o.st.drb-3)+(o.charge>=0?.08:0); if(o.cross||o.burst>0) ch=Math.max(.12,ch*.5);      // mereno sa kradja.js: svaki lik protiv svakog češće ukrade nego što napravi faul
   }
   if(Math.random()<ch){
     o.charge=-1; o.cross=null; o.burst=0; o.stun=.4; o.fell=1; giveBall(p.side);
     G.stat[p.side].stl++; G.hype=Math.max(G.hype,.6); sfx.steal(); buzz(35); floatText(p.x,2.2,p.z,['stolen'],TEAM[p.side],38);
-  } else { p.slow=.55; sfx.miss(); }
+  } else if(canFoul(p) && o.safe<=0 && --p.foulIn<=0) callFoul(p);      // dok je protivnik zaštićen krađa ne može da uspe, pa se ne broji ni za faul
+  else { p.stealCd=1.2; p.slow=.8; sfx.miss(); }
 }
 function collide(){
   const [a,b]=G.p; if(a.dunk||b.dunk||a.burst>0||b.burst>0||a.h>.7||b.h>.7) return;
@@ -2033,7 +2039,7 @@ const player=i=>Number.isInteger(i)&&i>=0&&i<CHARS.length;
 function newDuo(host,code,key){
   duoDrop();
   N={host,code,key,stage:'lobby',link:null,next:null,n:0,ws:null,want:false,tries:0,seen:0,lost:0,done:false,sent:0,
-    his:-1,hisReady:false,ready:false,again:false,hisAgain:false,asked:{},ask:'',hisAsk:false,cell:false,relay:false,near:'',              // cell: oba su na mobilnom internetu, relay: meč ide preko servera
+    his:-1,hisReady:false,ready:false,again:false,hisAgain:false,asked:{},ask:'',hisAsk:false,cell:false,relay:false,near:'',day:null,full:false,              // cell: oba su na mobilnom internetu, relay: meč ide preko servera, day: koliko je danas igrano preko njega, full: dnevni limit je potrošen
     deaf:false,hisP:false,                                                              // deaf: ni on mene ne čuje, hisP: pauzirao je prijatelj
     m:0,ev:[],seq:0,at:0,snap:null,off:1e9,fresh:true,clear:false,                    // slanje i prikaz meča
     inn:null,base:true,aN:0,bN:0,cN:0,rN:0,tapA:0,tapB:0,tapC:0,relN:0,relC:0,relG:0,down:0,up:0,last:0,put:'',shot:null,shotEnd:0,   // komande gosta
@@ -2051,9 +2057,17 @@ function sleepOk(){ if(awake){ awake.release().catch(()=>{}); awake=null; } }
 function lobby(t,p,a,b,s){                     // naslov, tekst, dva dugmeta [tekst, šta radi], stanje
   $('duoT').textContent=say(t); $('duoP').textContent=p?say(p):''; $('duoP').hidden=!p;
   for(const [id,x] of [['duoA',a],['duoB',b]]){ const e=$(id); e.hidden=!x; e.disabled=false; if(x){ e.textContent=say(x[0]); e.onclick=x[1]; } }
-  $('duoA').parentNode.hidden=!a&&!b; duoSay(s); if(screenName!=='duo') show('duo');
+  $('duoA').parentNode.hidden=!a&&!b; $('duoDay').dataset.on=t==='duo'||t==='duoCall'?'1':''; paintDay(); duoSay(s); if(screenName!=='duo') show('duo');
 }
 function duoSay(k,bad){ $('duoS').textContent=k?say(k):''; $('duoS').className=bad?'bad':''; }
+function paintDay(){                           // red na dnu poziva: vreme svih igrača zajedno. Mečevi sa direktnom vezom ne troše server
+  const e=$('duoDay'), d=N&&N.day, m=Math.round((d||0)/60000), on=!!e.dataset.on&&d!==null&&d!==undefined; e.hidden=!on;
+  if(on) e.textContent=d<0?say('dayFull'):say('dayUse',m<60?m+' min':(m/60|0)+' h '+String(m%60).padStart(2,'0')+' min');
+}
+async function askDay(){
+  const me=N; let d=null; try{ const o=await (await fetch(SIGNAL.replace(/^ws/,'http')+'/dan',{cache:'no-store'})).json(); d=o.limit?-1:Number.isFinite(o.ms)&&o.ms>=0?o.ms:null; }catch(e){}
+  if(N===me){ N.day=d; paintDay(); }
+}
 const waiting=()=>N.host?'duoWaitG':'duoWaitH';
 const SKIP=['c','st','fx','texts','inp','ai','pose'];
 function keep(){                               // telefon ume da ugasi stranu dok je Viber na ekranu: pamti se poziv, a kod domaćina i ceo meč
@@ -2062,8 +2076,8 @@ function keep(){                               // telefon ume da ugasi stranu do
 }
 function kept(){ try{ const o=JSON.parse(localStorage.getItem('xbasket-duo')||'null'); return o&&/^[a-z0-9]{10}$/.test(o.code)&&/^[a-z0-9]{20}$/.test(o.key)?o:null; }catch(e){ return null; } }
 function forget(key){ if(!key) try{ localStorage.removeItem('xbasket-duo'); }catch(e){} if(/igra=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search); }
-function duoHost(){ if(!G.demo) startDemo(); newDuo(true,rnd(10),rnd(20)); permit(duoOpen); }
-function duoGuest(code){ send(['bye']); if(!G.demo) startDemo(); const o=kept(); newDuo(false,code,o&&!o.host&&o.code===code?o.key:rnd(20)); keep(); lobby('duoCall','duoCallP',['play',()=>permit(duoOpen)]); }
+function duoHost(){ if(!G.demo) startDemo(); newDuo(true,rnd(10),rnd(20)); askDay(); permit(duoOpen); }
+function duoGuest(code){ send(['bye']); if(!G.demo) startDemo(); const o=kept(); newDuo(false,code,o&&!o.host&&o.code===code?o.key:rnd(20)); keep(); askDay(); lobby('duoCall','duoCallP',['play',()=>permit(duoOpen)]); }
 function duoBack(o){                           // strana je ugašena ili osvežena usred igre: vrati se u nju bez ijednog dodira
   newDuo(o.host,o.code,o.key); N.relay=!!o.relay;
   if(o.host&&o.g) try{
@@ -2082,7 +2096,7 @@ function duoOpen(){                            // soba je otvorena: domaćin ša
 function duoFail(k){                           // nije uspelo spajanje: razlog i nov pokušaj u istoj sobi
   if(N.stage!=='lobby') return; N.want=false; if(N.ws){ N.ws.close(); N.ws=null; } if(N.next){ N.next.pc.close(); N.next=null; }
   const dead=k==='failGone'||k==='failFull'; N.ask='fail';
-  lobby('failT',k,k==='failOld'?['refresh',()=>location.reload()]:dead?['ok',()=>duoQuit()]:['tryAgain',()=>{ Object.assign(N,{asked:{},ask:'',hisAsk:false,relay:false,tries:0}); permit(duoOpen); }]);
+  lobby('failT',k,k==='failOld'?['refresh',()=>location.reload()]:dead?['ok',()=>duoQuit()]:['tryAgain',()=>{ Object.assign(N,{asked:{},ask:'',hisAsk:false,relay:false,full:false,tries:0}); askDay(); permit(duoOpen); }]);
 }
 function duoQuit(){
   if(N){ send(['bye']); if(N.host&&N.stage==='lobby') sig({t:'end'}); }
@@ -2137,14 +2151,14 @@ function look(L){                              // ako se ne spoje direktno, meč
 function viaServer(){ N.host?relay():sig({t:'via'}); }
 function relay(){ const id=rnd(12); sig({t:'relay',v:NETV,i:id}); relayLink(id); }
 function relayLink(id){                        // spolja isto što i newLink: brze poruke su binarne, sigurne su tekst
-  const me=N, L={relay:true,ws:null,pc:{close(){ L.off=true; L.ws.close(); }}}, live=()=>N===me&&!N.done&&N.next===L&&!L.off;
+  const me=N, L={relay:true,t:performance.now(),ws:null,pc:{close(){ L.off=true; L.ws.close(); }}}, live=()=>N===me&&!N.done&&N.next===L&&!L.off;
   L.fast=L.sure={get readyState(){ return L.ws.readyState===1?'open':'closed'; },get bufferedAmount(){ return L.ws.bufferedAmount; },send(m){ L.ws.send(m); }};
   if(N.next) N.next.pc.close(); Object.assign(N,{next:L,relay:true,ask:'',hisAsk:false}); keep();
   if(N.stage==='lobby') lobby(N.host?'duo':'duoCall','',null,null,'duoLink');
   const dial=()=>{
     const ws=L.ws=new WebSocket(SIGNAL+'/m/'+N.code+'?r='+(N.host?'h':'g')+'&k='+N.key+'&i='+id); ws.binaryType='arraybuffer';
     ws.onmessage=e=>{ if(typeof e.data!=='string') hearFast(me,L,e.data); else if(e.data==='{"t":"both"}'){ if(live()) linkUp(L); } else hearSure(me,L,e.data); };
-    ws.onclose=()=>{ if(live()) setTimeout(()=>{ if(live()) dial(); },700); };
+    ws.onclose=e=>{ if(live()&&e.code===4029) return dayOver(); if(live()) setTimeout(()=>{ if(live()) dial(); },700); };
   };
   dial(); setTimeout(()=>{ if(live()&&N.stage==='lobby') duoFail('failNet'); },15000);
 }
@@ -2152,21 +2166,29 @@ function relayLink(id){                        // spolja isto što i newLink: br
 /* ---- server za spajanje: ova veza se koristi samo dok se telefoni ne nađu ---- */
 function sig(o){ if(N&&N.ws&&N.ws.readyState===1) N.ws.send(JSON.stringify(o)); }
 function sigOpen(){
-  N.want=true; if(N.ws) return; const me=N, ws=N.ws=new WebSocket(SIGNAL+'/r/'+N.code+'?r='+(N.host?'h':'g')+'&k='+N.key), here=()=>N===me&&N.ws===ws;
-  ws.onopen=()=>{ if(here()){ N.tries=0; if(N.stage==='lobby'&&!N.ask) duoSay(waiting()); } };
-  ws.onmessage=e=>{ if(here()) try{ duoSignal(JSON.parse(e.data)); }catch(x){} };
+  N.want=true; if(N.ws) return; const me=N, ws=N.ws=new WebSocket(SIGNAL+'/r/'+N.code+'?r='+(N.host?'h':'g')+'&k='+N.key), here=()=>N===me&&N.ws===ws; let got=false;
+  const up=()=>{ if(!here()||ws.readyState!==1) return; N.tries=0; if(!got&&N.stage==='lobby'&&!N.ask) duoSay(waiting()); };
+  ws.onopen=()=>{ if(N.tries) setTimeout(up,700); else up(); };                       // server koji ne radi prihvati vezu pa je odmah prekine, zato se posle neuspeha čeka da se veza održi
+  ws.onmessage=e=>{ got=true; if(here()) try{ duoSignal(JSON.parse(e.data)); }catch(x){} };
   ws.onclose=e=>{
     if(!here()) return; N.ws=null; if(!N.want) return;
     if(e.code===4000){ N.want=false; return duoFail('failGone'); }                    // ista igra je otvorena još jednom na ovom telefonu
     if(e.code===4004||e.code===4003) return N.stage==='lobby'?duoFail(e.code===4004?'failGone':'failFull'):void(N.want=false);
-    if(++N.tries>2&&N.stage==='lobby'&&!N.ask) duoSay('duoNoSig',true);
+    if(e.code===4029) return dayOver();
+    if(++N.tries>2&&N.stage==='lobby'&&!N.ask) noServer();
     setTimeout(()=>{ if(N===me&&N.want) sigOpen(); },Math.min(5000,300*2**N.tries));
   };
+}
+function dayOver(){ N.want=false; N.full=true; N.day=-1; if(N.stage==='lobby') duoFail('failDay'); }      // server je sam javio da je limit potrošen
+async function noServer(){                     // razlikuje telefon bez interneta od servera koji ćuti. HEAD ne prolazi kroz sw.js, pa ne vara sačuvana kopija
+  const me=N, net=navigator.onLine&&await fetch('manifest.webmanifest',{method:'HEAD',cache:'no-store'}).then(r=>r.ok,()=>false);
+  if(N===me&&N.want&&N.stage==='lobby'&&!N.ask&&!(N.ws&&N.ws.readyState===1)) duoSay(net?'duoDown':'duoNoSig',true);
 }
 function duoSignal(m){
   const idle=N.stage==='lobby'&&!N.ask, his=on=>{ N.hisAsk=!!on; if(on&&idle) duoSay('duoHisAsk'); };      // his: prijatelj još odgovara na pitanje
   if(m.t==='both'){ N.hisAsk=false; if(N.host&&(N.stage==='lobby'||N.lost)) N.relay?relay():offer(); if(idle) duoSay('duoLink'); }
-  else if(m.t==='gone'){ if(idle&&!N.link){ if(N.next){ N.next.pc.close(); N.next=null; } duoSay(waiting()); } }
+  else if(m.t==='gone'){ const L=N.next; if(idle&&!N.link&&L&&L.relay&&performance.now()-L.t>12000) duoFail('failNet');      // prijatelju je upravo isteklo isto čekanje
+    else if(idle&&!N.link){ if(N.next){ N.next.pc.close(); N.next=null; } duoSay(waiting()); } }
   else if(m.t==='offer'&&!N.host){ if(m.v!==NETV){ sig({t:'old'}); return duoFail('failOld'); } N.cell=!!m.c&&cellular(); his(m.a); answer(m); }
   else if(m.t==='relay'&&!N.host){ if(m.v!==NETV){ sig({t:'old'}); return duoFail('failOld'); } if(/^[a-z0-9]{12}$/.test(m.i)) relayLink(m.i); }
   else if(m.t==='via'){ if(N.host&&N.stage==='lobby'&&!(N.next&&N.next.relay)) relay(); }
@@ -2198,7 +2220,7 @@ async function answer(m){
 }
 function linkUp(L){                            // telefoni su spojeni (ili ponovo spojeni)
   const me=N, old=N.link; N.link=L; N.next=null; if(old) old.pc.close();
-  N.base=true; N.fresh=true; N.snap=null; N.off=1e9; heard(0); setTimeout(()=>{ if(N===me&&!N.lost){ N.want=false; if(N.ws){ N.ws.close(); N.ws=null; } } },1500);
+  N.base=true; N.fresh=true; N.snap=null; N.off=1e9; N.full=false; heard(0); setTimeout(()=>{ if(N===me&&!N.lost){ N.want=false; if(N.ws){ N.ws.close(); N.ws=null; } } },1500);
   send(['hi',N.stage]);
 }
 function send(m){ const L=N&&N.link; if(L&&L.sure.readyState==='open') try{ L.sure.send(JSON.stringify(m)); }catch(e){} }
@@ -2213,7 +2235,7 @@ function duoTick(){
   if(!N.lost&&(quiet||N.deaf)){ N.lost=quiet?N.seen:t; N.tries=0; sigOpen(); }       // dovoljno je da jedan ne čuje drugog, pa da oba stanu
   keep(); if(!N.lost) return;
   const left=DUO_WAIT-(t-N.lost)/1000; if(left<=0) return duoGone('goneT');
-  if(N.stage==='end') return paintEnd(); lostBox('lostT',say('lostP',Math.ceil(left)),'leave');
+  if(N.stage==='end') return paintEnd(); lostBox('lostT',say(N.full?'lostDay':'lostP',Math.ceil(left)),'leave');
 }
 function lostBox(t,p,ok){ $('lostT').textContent=say(t); $('lostP').textContent=p; $('lostP').hidden=!p; $('lostOk').textContent=say(ok); $('lost').hidden=false; }
 function duoGone(why){                         // nije se vratio ili je sam izašao
@@ -2379,7 +2401,7 @@ function duoBoot(){                            // link od prijatelja, ili povrat
   if(!SIGNAL||!window.RTCPeerConnection) return; $('goDuo').hidden=false;
   const go=()=>{
     const m=/igra=([a-z0-9]{10})\b/.exec(location.hash), o=kept(), age=o?Date.now()-o.t:1e9, mine=o&&(!m||m[1]===o.code); if(m&&N&&N.code===m[1]) return;
-    if(mine&&o.live&&age<DUO_WAIT*1000) duoBack(o); else if(mine&&o.host&&!o.live&&age<6e5){ newDuo(true,o.code,o.key); permit(duoOpen); } else if(m) duoGuest(m[1]);
+    if(mine&&o.live&&age<DUO_WAIT*1000) duoBack(o); else if(mine&&o.host&&!o.live&&age<6e5){ newDuo(true,o.code,o.key); askDay(); permit(duoOpen); } else if(m) duoGuest(m[1]);
   };
   addEventListener('hashchange',go); go();
 }
