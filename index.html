@@ -615,7 +615,7 @@ const farOff = p => beyondArc(p) ? lerp(1,.555,clamp((hoopDist(p)-7)/3,0,1)) : l
 const catchUp = p => { const gap=G.duo?G.score[other(p.side)]-G.score[p.side]:0; return gap>=8?1.4:gap>=5?1.2:1; };   // samo sa prijateljem: ko gubi ima šire zeleno, da može da stigne
 const greenHalf = p => clamp(((beyondArc(p)?.036:.055)+.01*(p.st.rng-3))*farOff(p),.02,.09)*catchUp(p)*(1-.35*contestOn(p));
 function baseChance(p,d){
-  let b = d<1.7 ? .84 : !beyondArc(p) ? lerp(.74,.5,clamp((d-1.7)/5,0,1)) : lerp(.33,.05,clamp((d-7.7)/4,0,1));
+  let b = d<1.7 ? .84 : !beyondArc(p) ? lerp(.74,.5,clamp((d-1.7)/5,0,1)) : lerp(.33,.05,clamp((d-7.7)/1.8,0,1));
   if(d>3.5) b+=(p.st.rng-3)*.05;
   return clamp(b,.03,.95);
 }
